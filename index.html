@@ -145,9 +145,9 @@ fangzhen:{name:"方震",fac:"good",appraise:0,desc:"好人陣營。鑑寶數 0�
 muhu:{name:"木戶加奈",fac:"good",appraise:1,desc:"好人陣營。鑑寶數 1；隨機一回合無法鑑定。"},
 huang:{name:"黃煙煙",fac:"good",appraise:1,desc:"好人陣營。鑑寶數 1；隨機一回合無法鑑定。"},
 ji:{name:"姬云浮",fac:"good",appraise:1,desc:"好人陣營。鑑寶數 1；不受老朝奉真假互換影響；被藥不然偷襲後整場無法鑑定。"},
-lao:{name:"老朝奉",fac:"bad",appraise:1,desc:"壞人陣營。鑑寶數 1；發動能力後，本輪在他後面行動的玩家（除己方陣營與姬云浮外）鑑定結果真假互換。與藥不然互認。"},
-yao:{name:"藥不然",fac:"bad",appraise:1,desc:"壞人陣營。鑑寶數 1；每回合鑑定後可偷襲任意玩家，被偷襲者下次輪到無法鑑定也無法發動能力；偷襲方震則許願連帶被偷襲。與老朝奉互認。"},
-zheng:{name:"鄭國渠",fac:"bad",appraise:1,desc:"壞人陣營。鑑寶數 1；不認識隊友；每回合鑑定後可覆蓋一個寶物，之後選它鑑定的人都顯示「無法鑑定」。"}};
+lao:{name:"老朝奉",fac:"bad",appraise:1,desc:"壞人陣營。鑑寶數 1；發動能力後，只影響本輪在他後面行動的玩家（除己方陣營與姬云浮外），其鑑定結果真假互換；已行動者與下一輪不受影響。與藥不然互認。"},
+yao:{name:"藥不然",fac:"bad",appraise:1,desc:"壞人陣營。鑑寶數 1；每回合鑑定後可偷襲任意玩家，被偷襲者下次輪到無法鑑定也無法發動能力，偷襲可累積（被偷襲多次，之後多次輪到都受影響）；目標本輪已行動則延到下輪其行動時生效。偷襲方震則許願連帶被偷襲。與老朝奉互認。"},
+zheng:{name:"鄭國渠",fac:"bad",appraise:1,desc:"壞人陣營。鑑寶數 1；不認識隊友；每回合鑑定後可覆蓋一個寶物，本輪之後選它鑑定的人都顯示「無法鑑定」；已行動者與下一輪不受影響。"}};
 function composition(n){
 if(n===6)return["xuyuan","fangzhen","muhu","huang","lao","yao"];
 if(n===7)return["xuyuan","fangzhen","muhu","huang","lao","yao","zheng"];
@@ -155,7 +155,7 @@ return["xuyuan","fangzhen","muhu","huang","ji","lao","yao","zheng"];}
 
 var C={screen:"home",view:null,isHost:false,solo:false,code:"",peer:null,conn:null,error:"",
 confirm:null,busy:false,form:{name:"",joinCode:"",soloTotal:6,soloDiff:"medium"},
-selBeasts:[],alloc:[0,0,0,0],chatDraft:"",notes:{},suspect:"",freeNote:"",turnKey:"",voteKey:""};
+selBeasts:[],alloc:[0,0,0,0],chatDraft:"",claimSel:{},speakKey:"",notes:{},suspect:"",freeNote:"",turnKey:"",voteKey:""};
 var H=null,conns={};
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
@@ -172,7 +172,7 @@ function diffLabel(d){return (DIFFS[d]||DIFFS.medium).label;}
 /* ---------- host state ---------- */
 function newSeat(name,bot,connId){return{uid:uid(),name:name,bot:!!bot,connId:connId||null,
 connected:true,ready:false,role:null,chips:0,acted:false,records:[],notices:[],
-attackedNext:false,attackedNow:false,jiDisabled:false,failRound:0,turnResults:[],
+attackCount:0,attackedNow:false,jiDisabled:false,failRound:0,turnResults:[],
 readyVote:false,spokenRound:0,voteAlloc:null,voted:false,accuseTarget:-1,accused:false,
 botChecked:{}};}
 function hostInit(code,solo,name){
@@ -180,7 +180,7 @@ stopHostTimers();
 H={code:code,solo:!!solo,phase:"lobby",settings:{total:6,botFill:true,diff:"medium"},
 seats:[newSeat(name,false,"host")],countdown:null,cdTimer:null,botTimer:null,
 round:0,step:"",turnIdx:0,startIdx:0,lastIdx:0,beasts:[],currentIds:[],covered:{},
-laoActive:false,order:[],chat:[],claims:[],roundResult:null,finalResult:null,
+laoActive:false,order:[],speakOrder:[],speakPos:0,chat:[],claims:[],roundResult:null,finalResult:null,
 event:"",log:[]};
 conns={};}
 function humanCount(){return H.seats.filter(function(s){return !s.bot;}).length;}
@@ -210,7 +210,7 @@ var pool=BOT_NAMES.filter(function(n){return used.indexOf(n)<0;});
 for(var i=0;i<botsNeeded;i++)H.seats.push(newSeat(pool[i%pool.length]+"（機器人）",true,null));
 var roles=shuffle(composition(H.seats.length).slice());
 H.seats.forEach(function(s,i){s.role=roles[i];s.chips=0;s.records=[];s.notices=[];
-s.attackedNext=false;s.attackedNow=false;s.jiDisabled=false;s.botChecked={};
+s.attackCount=0;s.attackedNow=false;s.jiDisabled=false;s.botChecked={};s.spokenRound=0;s.readyVote=false;
 s.failRound=(s.role==="muhu"||s.role==="huang")?1+Math.floor(Math.random()*3):0;});
 var realIds=shuffle([0,1,2,3,4,5,6,7,8,9,10,11].slice()).slice(0,6);
 H.beasts=ZODIAC.map(function(z,i){return{id:i,name:z,real:realIds.indexOf(i)>=0,
@@ -219,7 +219,7 @@ H.chat=[];H.claims=[];H.roundResult=null;H.finalResult=null;
 startRound(1,Math.floor(Math.random()*H.seats.length));}
 function startRound(r,startIdx){
 H.round=r;H.phase="turn";H.startIdx=startIdx;H.turnIdx=startIdx;
-H.covered={};H.laoActive=false;H.order=[];H.roundResult=null;
+H.covered={};H.laoActive=false;H.order=[];H.speakOrder=[];H.speakPos=0;H.roundResult=null;
 var poolReal=shuffle(H.beasts.filter(function(b){return b.status==="pool"&&b.real;}));
 var poolFake=shuffle(H.beasts.filter(function(b){return b.status==="pool"&&!b.real;}));
 var chosen=shuffle([poolReal[0],poolReal[1],poolFake[0],poolFake[1]]);
@@ -232,7 +232,8 @@ logEvent("第 "+r+" / 3 輪開始，本輪獸首："+chosen.map(function(b){retu
 beginTurn();}
 function beginTurn(){
 var s=H.seats[H.turnIdx];
-s.attackedNow=s.attackedNext;s.attackedNext=false;
+s.attackedNow=s.attackCount>0;
+if(s.attackCount>0)s.attackCount--;
 s.turnResults=[];
 H.step="appraise";
 logEvent("輪到 "+s.name+" 暗地行動：鑑定 → 能力 → 派票。");
@@ -264,13 +265,17 @@ return{beast:id,shown:shown};});
 H.step="ability";broadcast();return null;}
 function applyAttack(targetIdx){
 var t=H.seats[targetIdx];
-t.attackedNext=true;
-t.notices.push("你被藥不然偷襲了！下次輪到你時無法鑑定，也無法發動能力。");
+/* 偷襲可累積：每次偷襲都加一層，之後每次輪到行動消耗一層；
+   目標本輪已行動時，attackCount 會留到下輪其行動時才生效。 */
+t.attackCount++;
+t.notices.push("你被藥不然偷襲了！下次輪到你時無法鑑定，也無法發動能力。"+
+(t.attackCount>1?"（偷襲累積 "+t.attackCount+" 層，之後 "+t.attackCount+" 次輪到都受影響）":""));
 if(t.role==="ji")t.jiDisabled=true;
 if(t.role==="fangzhen"){
-H.seats.forEach(function(s){if(s.role==="xuyuan"&&!s.attackedNext){
-s.attackedNext=true;
-s.notices.push("你被藥不然偷襲了！下次輪到你時無法鑑定，也無法發動能力。");}});}}
+H.seats.forEach(function(s){if(s.role==="xuyuan"){
+s.attackCount++;
+s.notices.push("你被藥不然偷襲了！下次輪到你時無法鑑定，也無法發動能力。"+
+(s.attackCount>1?"（偷襲累積 "+s.attackCount+" 層，之後 "+s.attackCount+" 次輪到都受影響）":""));}});}}
 function doAbility(idx,msg){
 var s=H.seats[idx];
 if(msg.kind!=="skip"){
@@ -300,15 +305,31 @@ H.step="dispatch";broadcast();return null;}
 function remainingIdx(){
 return H.seats.map(function(s,i){return i;}).filter(function(i){
 return i!==H.turnIdx&&!H.seats[i].acted;});}
+function currentSpeakerIdx(){
+if(!H||H.phase!=="discuss"||H.speakPos>=H.speakOrder.length)return -1;
+return H.speakOrder[H.speakPos];}
+function advanceSpeak(){
+H.speakPos++;
+if(H.speakPos>=H.speakOrder.length){startVote();return;}
+var nxt=H.seats[H.speakOrder[H.speakPos]];
+logEvent("逐一發言：輪到 "+nxt.name+" 發言（第 "+(H.speakPos+1)+" / "+H.speakOrder.length+" 位）。");
+broadcast();}
 function doDispatch(idx,target){
 var s=H.seats[idx];
-s.acted=true;H.order.push(idx);H.lastIdx=idx;s.attackedNow=false;
 var rem=remainingIdx();
+if(rem.length>0&&rem.indexOf(target)<0)return"請派票給一位本輪尚未行動的玩家。";
+s.acted=true;H.order.push(idx);H.lastIdx=idx;s.attackedNow=false;
 if(rem.length===0){
 H.phase="discuss";H.step="";
-logEvent("第 "+H.round+" 輪全員行動完畢，進入自由發言。尾家 "+s.name+" 將是下一輪起始玩家。");
+/* 逐一發言：從尾家左手邊（座位順序下一位）開始，依座位順序每人發言一次，尾家最後發言。 */
+var n=H.seats.length;
+H.speakOrder=H.seats.map(function(x,i){return (idx+1+i)%n;});
+H.speakPos=0;
+H.seats.forEach(function(x){x.readyVote=false;x.spokenRound=0;});
+logEvent("第 "+H.round+" 輪全員行動完畢，進入逐一發言：從尾家 "+s.name+
+" 左手邊的 "+H.seats[H.speakOrder[0]].name+" 開始，依座位順序每人發言一次。"+
+(H.round<3?"尾家 "+s.name+" 將是下一輪起始玩家。":""));
 broadcast();return null;}
-if(rem.indexOf(target)<0)return"請派票給一位本輪尚未行動的玩家。";
 logEvent(s.name+" 派票給 "+H.seats[target].name+"，輪到他行動。");
 H.turnIdx=target;beginTurn();return null;}
 function startVote(){
@@ -350,7 +371,8 @@ function protectedBeasts(){return H.beasts.filter(function(b){return b.status===
 function nextAfterResult(){
 if(H.round<3){startRound(H.round+1,H.lastIdx);return;}
 var realCount=protectedBeasts().filter(function(b){return b.real;}).length;
-if(realCount===6){finishGame(true);return;}
+if(realCount===6){finishGame("good");return;}
+if(realCount<=1){finishGame("bad");return;}
 H.phase="accuse";H.step="";
 H.seats.forEach(function(s){s.accused=(s.role==="zheng");s.accuseTarget=-1;});
 logEvent("身份揭露：老朝奉找許願、藥不然找方震、好人各找老朝奉。同時選擇，確認鎖定。");
@@ -370,11 +392,14 @@ function finishGame(direct){
 H.phase="over";H.step="";
 var prot=protectedBeasts();
 var realCount=prot.filter(function(b){return b.real;}).length;
-var breakdown=[{label:"帶回真品 × "+realCount,pts:realCount}];
+var breakdown=[{label:"帶回真品 × "+realCount+"（贗品 × "+(prot.length-realCount)+"）",pts:realCount}];
 var score=realCount,detail={};
-if(direct){
-H.finalResult={direct:true,score:6,goodWin:true,breakdown:breakdown,realCount:realCount,detail:detail};
-logEvent("許願陣營找齊 6 件真品，直接獲勝！");
+if(direct==="good"||direct==="bad"){
+var goodWin=direct==="good";
+H.finalResult={direct:direct,score:goodWin?6:realCount,goodWin:goodWin,
+breakdown:breakdown,realCount:realCount,detail:detail};
+logEvent(goodWin?"許願陣營找齊 6 件真品，直接獲勝！"
+:"帶回 "+(prot.length-realCount)+" 件贗品（真品只有 "+realCount+" 件），老朝奉陣營直接獲勝，不進身份揭露！");
 broadcast();return;}
 var laoIdx=seatByRole("lao"),yaoIdx=seatByRole("yao");
 var xuyuanIdx=seatByRole("xuyuan"),fangIdx=seatByRole("fangzhen");
@@ -398,8 +423,9 @@ function backToLobby(msg){
 stopHostTimers();
 H.seats=H.seats.filter(function(x){return !x.bot;});
 H.phase="lobby";H.round=0;H.step="";H.beasts=[];H.currentIds=[];H.chat=[];H.claims=[];
-H.roundResult=null;H.finalResult=null;
-H.seats.forEach(function(x){x.ready=false;x.role=null;x.chips=0;x.records=[];x.notices=[];});
+H.roundResult=null;H.finalResult=null;H.speakOrder=[];H.speakPos=0;H.order=[];
+H.seats.forEach(function(x){x.ready=false;x.role=null;x.chips=0;x.records=[];x.notices=[];
+x.attackCount=0;x.attackedNow=false;x.jiDisabled=false;x.spokenRound=0;x.readyVote=false;});
 logEvent(msg);broadcast();}
 
 /* ---------- bots ---------- */
@@ -492,9 +518,8 @@ return H.beasts[r.beast].name+" 是"+claimed;});
 text="我鑑定 "+parts.join("、")+"。";}
 H.chat.push({seat:idx,name:s.name,text:text});
 s.spokenRound=H.round;s.readyVote=true;
-logEvent(s.name+" 發言完畢，準備投票。");
-if(H.seats.every(function(x){return x.readyVote;}))startVote();
-else broadcast();}
+logEvent(s.name+" 發言完畢。");
+advanceSpeak();}
 function botVoteAlloc(idx){
 var s=H.seats[idx],diff=H.settings.diff;
 var alloc=[0,0,0,0];
@@ -555,8 +580,8 @@ return best>=0?best:pick(others);}
 function needsBot(){
 if(!H)return false;
 if(H.phase==="turn")return isBotControlled(H.seats[H.turnIdx]);
-if(H.phase==="discuss")return H.seats.some(function(s){
-return isBotControlled(s)&&s.spokenRound!==H.round;});
+if(H.phase==="discuss"){var sp=currentSpeakerIdx();
+return sp>=0&&isBotControlled(H.seats[sp]);}
 if(H.phase==="vote")return H.seats.some(function(s){return isBotControlled(s)&&!s.voted;});
 if(H.phase==="accuse")return H.seats.some(function(s){return isBotControlled(s)&&!s.accused;});
 return false;}
@@ -579,8 +604,8 @@ else if(H.step==="dispatch"){
 hostAction(idx,{a:"dispatch",target:botDispatchTarget(idx)});}
 return;}
 if(H.phase==="discuss"){
-for(var i=0;i<H.seats.length;i++){
-if(isBotControlled(H.seats[i])&&H.seats[i].spokenRound!==H.round){botSpeak(i);return;}}
+var sp=currentSpeakerIdx();
+if(sp>=0&&isBotControlled(H.seats[sp]))botSpeak(sp);
 return;}
 if(H.phase==="vote"){
 for(var j=0;j<H.seats.length;j++){
@@ -614,14 +639,30 @@ err=doAbility(idx,msg);
 else if(a==="dispatch"&&H.phase==="turn"&&H.turnIdx===idx&&H.step==="dispatch")
 err=doDispatch(idx,msg.target|0);
 else if(a==="chat"&&H.phase==="discuss"){
+if(idx!==currentSpeakerIdx()){sendError(idx,"還沒輪到你發言，請等發言順序輪到你。");return;}
 var text=String(msg.text||"").trim().slice(0,200);
-if(text){H.chat.push({seat:idx,name:s.name,text:text});broadcast();scheduleBots();}
+var claimParts=[],seenBeast={};
+(msg.claims||[]).forEach(function(cl){
+var bid=cl.beast|0,claimed=String(cl.claimed||"");
+if(H.currentIds.indexOf(bid)<0||seenBeast[bid])return;
+if(["真品","贗品","無法鑑定"].indexOf(claimed)<0)return;
+seenBeast[bid]=true;
+H.claims.push({seat:idx,beast:bid,claimed:claimed,round:H.round});
+claimParts.push(H.beasts[bid].name+" 是"+claimed);});
+var full=text;
+if(claimParts.length)full=(full?full+" ":"")+"宣稱："+claimParts.join("、")+"。";
+if(!full)full="（不發表意見）";
+H.chat.push({seat:idx,name:s.name,text:full});
+s.spokenRound=H.round;s.readyVote=true;
+logEvent(s.name+" 發言完畢。");
+advanceSpeak();
 return;}
-else if(a==="readyVote"&&H.phase==="discuss"){
-s.readyVote=!s.readyVote;
-logEvent(s.name+(s.readyVote?" 準備進入投票。":" 取消準備，繼續發言。"));
-if(H.seats.every(function(x){return x.readyVote;}))startVote();
-else broadcast();
+else if(a==="forceSpeakNext"&&idx===0&&H.phase==="discuss"){
+var cur=currentSpeakerIdx();
+if(cur<0)return;
+H.seats[cur].spokenRound=H.round;H.seats[cur].readyVote=true;
+logEvent("房主推進：跳過 "+H.seats[cur].name+" 的發言。");
+advanceSpeak();
 return;}
 else if(a==="forceVote"&&idx===0&&H.phase==="discuss"){startVote();return;}
 else if(a==="vote"&&H.phase==="vote")err=doVote(idx,msg.alloc);
@@ -650,6 +691,7 @@ return{code:H.code,solo:H.solo,isHost:idx===0,me:idx,phase:H.phase,step:H.step,
 settings:H.settings,countdown:H.countdown,round:H.round,turnIdx:H.turnIdx,
 event:H.event,log:H.log.slice(0,12),chat:H.chat.slice(-60),
 order:H.order.slice(),startIdx:H.startIdx,lastIdx:H.lastIdx,
+speakOrder:H.speakOrder.slice(),speakPos:H.speakPos,speakIdx:currentSpeakerIdx(),
 currentIds:H.currentIds.slice(),
 beasts:H.beasts.map(function(b){return beastView(b,idx);}),
 roundResult:H.roundResult,finalResult:H.finalResult,
@@ -660,6 +702,7 @@ myJiDisabled:me.jiDisabled,teammate:teammate,
 remaining:H.phase==="turn"?remainingIdx():[],
 seats:H.seats.map(function(s,i){return{name:s.name,bot:s.bot,connected:s.connected,
 ready:s.ready,chips:s.chips,acted:s.acted,readyVote:s.readyVote,voted:s.voted,
+spoken:H.round>0&&s.spokenRound===H.round,
 accused:s.accused,
 role:H.phase==="over"?s.role:null,
 accuseTarget:H.phase==="over"?s.accuseTarget:-1};})};}
@@ -684,7 +727,7 @@ try{if(C.peer)C.peer.destroy();}catch(e){}
 C.peer=null;C.conn=null;}
 function goHome(msg){stopHostTimers();cleanupPeer();H=null;C.view=null;C.screen="home";
 C.isHost=false;C.solo=false;C.busy=false;C.confirm=null;C.error=msg||"";
-C.freeNote="";C.notes={};C.suspect="";render();}
+C.freeNote="";C.notes={};C.suspect="";C.claimSel={};C.chatDraft="";render();}
 function createRoom(){
 var name=clampName(C.form.name);
 if(!name){C.error="請先輸入你的名字。";render();return;}
@@ -788,7 +831,7 @@ function startSolo(){
 var name=clampName(C.form.name)||"你";
 cleanupPeer();
 C.error="";C.isHost=true;C.solo=true;C.code="SOLO";C.screen="room";
-C.freeNote="";C.notes={};C.suspect="";
+C.freeNote="";C.notes={};C.suspect="";C.claimSel={};C.chatDraft="";
 hostInit("SOLO",true,name);
 H.settings.total=C.form.soloTotal;H.settings.botFill=true;H.settings.diff=C.form.soloDiff;
 startGame();}
@@ -831,10 +874,16 @@ function uiAbilityBeast(){
 if(!C.selBeasts.length){C.error="請先點選要覆蓋的獸首。";render();return;}
 sendAction({a:"ability",kind:"target",targetBeast:C.selBeasts[0]});C.selBeasts=[];}
 function uiDispatch(i){sendAction({a:"dispatch",target:i});}
+function uiClaimSel(id,val){C.claimSel[id]=val;}
 function uiChatSend(){
-var text=C.chatDraft.trim();if(!text)return;
-C.chatDraft="";sendAction({a:"chat",text:text});}
-function uiReadyVote(){sendAction({a:"readyVote"});}
+var claims=Object.keys(C.claimSel).filter(function(id){return C.claimSel[id];})
+.map(function(id){return{beast:+id,claimed:C.claimSel[id]};});
+var text=C.chatDraft.trim();
+C.chatDraft="";C.claimSel={};
+sendAction({a:"chat",text:text,claims:claims});}
+function uiSpeakSkip(){C.chatDraft="";C.claimSel={};
+sendAction({a:"chat",text:"（不發表意見）",claims:[]});}
+function uiForceSpeakNext(){sendAction({a:"forceSpeakNext"});}
 function uiForceVote(){sendAction({a:"forceVote"});}
 function uiAlloc(pos,delta){
 var v=C.view;if(!v)return;
@@ -853,9 +902,9 @@ return '<details class="rules card"><summary>遊戲規則（6–8 人）</summar
 '<li><b>獸首</b>：十二獸首 6 真 6 假。共 3 輪，每輪隨機選 4 個獸首（必為 2 真 2 假），每人每輪得 2 枚投票籌碼，未用可保留到下輪。</li>'+
 '<li><b>角色組成</b>：6 人＝許願、方震、黃煙煙、木戶加奈、老朝奉、藥不然；7 人加鄭國渠；8 人再加姬云浮。好人互不知身分；老朝奉與藥不然互認；鄭國渠不認識隊友。</li>'+
 '<li><b>回合三件事</b>：起始玩家開始（首輪隨機，上一輪尾家為下一輪起始），每人輪到時暗地依序：1) 鑑定寶物（許願 2 個、方震 0 個、其他 1 個；木戶加奈／黃煙煙隨機一回合無法鑑定），主持顯示真品／贗品／無法鑑定；2) 選擇是否發動角色能力；3) 派票給任意一位本輪尚未行動的玩家進行他的回合。</li>'+
-'<li><b>能力</b>：方震每回合查看一位玩家陣營；老朝奉發動後，本輪在他後面行動者（除己方陣營與姬云浮外）鑑定真假互換；藥不然可偷襲任意玩家，被偷襲者下次輪到無法鑑定也無法發動能力並被告知，偷襲方震則許願連帶被偷襲，姬云浮被偷襲後整場無法鑑定；鄭國渠可覆蓋一個寶物，之後選它鑑定者都顯示無法鑑定。</li>'+
-'<li><b>發言與投票</b>：全員行動後自由發言，再同時投票任意分配票數保護獸首（可保留不用），確認鎖定、全員投完同時開票。最高票兩個獸首保護起來：第一高票不公開真假、第二高票公開真假；平票時生肖順序前面視為較高（鼠＞牛＞…＞豬）。未被保護的獸首淘汰不帶回。</li>'+
-'<li><b>結算</b>：帶回 6 件全是真品，許願陣營直接獲勝。否則身份揭露：老朝奉找許願、藥不然找方震、好人各找老朝奉（鄭國渠無動作）。好人計分：每帶回一真品 +1、老朝奉沒找到許願 +2、藥不然沒找到方震 +1、過半好人找到老朝奉 +1。好人 ≥6 分獲勝，否則老朝奉陣營獲勝。</li>'+
+'<li><b>能力</b>：方震每回合查看一位玩家陣營；老朝奉發動後，只影響本輪在他後面行動者（除己方陣營與姬云浮外）鑑定真假互換，已行動者與下一輪不受影響；藥不然可偷襲任意玩家，被偷襲者下次輪到無法鑑定也無法發動能力並被告知，偷襲可累積（被偷襲多次，之後多次輪到都受影響），目標本輪已行動則延到下輪其行動時生效，偷襲方震則許願連帶被偷襲，姬云浮被偷襲後整場無法鑑定；鄭國渠可覆蓋一個寶物，本輪之後選它鑑定者都顯示無法鑑定，已行動者與下一輪不受影響。</li>'+
+'<li><b>發言與投票</b>：全員行動後逐一發言——從尾家左手邊玩家開始，依座位順序每人發言一次（尾家最後發言），全員發言完再同時投票任意分配票數保護獸首（可保留不用），確認鎖定、全員投完同時開票。最高票兩個獸首保護起來：第一高票不公開真假、第二高票公開真假；平票時生肖順序前面視為較高（鼠＞牛＞…＞豬）。未被保護的獸首淘汰不帶回。（註：有些店家自訂 5 分鐘自由討論，網頁版正式用逐一發言。）</li>'+
+'<li><b>結算</b>：帶回 6 件全是真品，許願陣營直接獲勝；帶回 5 件贗品（真品只有 1 件或 0 件），老朝奉陣營直接獲勝，不進身份揭露。否則身份揭露：老朝奉找許願、藥不然找方震、好人各找老朝奉（鄭國渠無動作）。好人計分：每帶回一真品 +1、老朝奉沒找到許願 +2、藥不然沒找到方震 +1、過半好人找到老朝奉 +1。好人 ≥6 分獲勝，否則老朝奉陣營獲勝。</li>'+
 '<li><b>機器人難度</b>：簡單大多隨機；中等依自己鑑定結果發言投票；困難記住宣稱交叉比對；專家精算票數與猜測。難度全房共用，房主在準備室設定，快速單人在首頁選；機器人只用自己知道的資訊判斷。</li>'+
 '<li><b>連線</b>：房主建立房間，把房間碼給朋友加入，不用帳號；對局期間房主頁面要保持開啟。有人斷線會由機器人託管，用同名重新加入可接回座位。身分與鑑定結果只會送給本人。</li>'+
 '</ul></details>';}
@@ -927,7 +976,7 @@ function uiSettingDiff(v){uiSetting("diff",v);}
 function phaseLabel(v){
 if(v.phase==="lobby")return"準備室";
 if(v.phase==="turn")return"行動階段 · "+({appraise:"鑑定",ability:"能力",dispatch:"派票"}[v.step]||"");
-if(v.phase==="discuss")return"自由發言";
+if(v.phase==="discuss")return"逐一發言";
 if(v.phase==="vote")return"同時投票";
 if(v.phase==="roundResult")return"開票結果";
 if(v.phase==="accuse")return"身份揭露";
@@ -985,12 +1034,17 @@ function playersHTML(v){
 return '<div class="players">'+v.seats.map(function(s,i){
 var status=[];
 if(v.phase==="turn"){if(i===v.turnIdx)status.push("行動中");else if(s.acted)status.push("已行動");else status.push("尚未行動");}
-if(v.phase==="discuss")status.push(s.readyVote?"準備投票":"發言中");
+if(v.phase==="discuss"){var spos=(v.speakOrder||[]).indexOf(i);
+var slabel=spos>=0?"第 "+(spos+1)+" 個發言":"";
+if(i===v.speakIdx)status.push("發言中"+(slabel?" · "+slabel:""));
+else if(s.spoken)status.push("已發言"+(slabel?" · "+slabel:""));
+else status.push("待發言"+(slabel?" · "+slabel:""));}
 if(v.phase==="vote")status.push(s.voted?"已投票":"投票中");
 if(v.phase==="accuse")status.push(s.accused?"已確認":"選擇中");
 if(s.bot)status.push("機器人");
 if(!s.connected)status.push("斷線託管");
-return '<div class="prow'+(v.phase==="turn"&&i===v.turnIdx?" turn":"")+
+return '<div class="prow'+((v.phase==="turn"&&i===v.turnIdx)||
+(v.phase==="discuss"&&i===v.speakIdx)?" turn":"")+
 (s.acted&&v.phase==="turn"?" acted":"")+'">'+
 '<span class="dot'+(s.connected?"":" off")+'"></span>'+
 '<span class="avatar" style="background:'+AVATAR_COLORS[i%8]+'">'+esc(s.name.slice(0,1))+"</span>"+
@@ -1026,7 +1080,8 @@ var html="";
 if(v.phase==="over"&&v.finalResult){
 var fr=v.finalResult;
 html+='<div class="card"><h2>'+(fr.goodWin?"好人陣營獲勝！":"老朝奉陣營獲勝！")+"</h2>"+
-(fr.direct?'<p class="sub">許願陣營找齊 6 件真品，直接獲勝。</p>':
+(fr.direct==="bad"?'<p class="sub">帶回 '+(6-fr.realCount)+' 件贗品（真品只有 '+fr.realCount+' 件），老朝奉陣營直接獲勝，不進身份揭露。</p>':
+fr.direct?'<p class="sub">許願陣營找齊 6 件真品，直接獲勝。</p>':
 '<p class="sub">好人方總分 '+fr.score+" 分（≥6 好人勝）。</p>")+
 '<table class="score">'+fr.breakdown.map(function(x){
 return "<tr><td>"+esc(x.label)+"</td><td>+"+x.pts+"</td></tr>";}).join("")+"</table>"+
@@ -1049,11 +1104,22 @@ if(v.phase==="over"){
 var rest=v.beasts.filter(function(b){return b.status!=="protected";});
 html+='<h2 style="margin-top:16px">其餘獸首真假</h2><div class="beasts">'+
 rest.map(function(b){return beastCardHTML(v,b,-1);}).join("")+"</div>";}
+if(v.phase==="discuss"&&(v.speakOrder||[]).length){
+html+='<div class="order-strip" style="margin-top:14px"><div class="ostrip-title">逐一發言順序'+
+'<span class="ostrip-note">從尾家左手邊開始，依座位順序每人發言一次</span></div><div class="ochips">'+
+v.speakOrder.map(function(i,pos){
+var cls=i===v.speakIdx?"now":(v.seats[i].spoken?"done":"pending");
+var tag=i===v.speakIdx?"發言中":(v.seats[i].spoken?"已發言":"待發言");
+return '<span class="ochip '+cls+'"><span class="odot" style="background:'+
+AVATAR_COLORS[i%8]+'">'+esc(v.seats[i].name.slice(0,1))+'</span>'+
+'<span class="onum">第 '+(pos+1)+' 個</span><span>'+esc(v.seats[i].name)+
+(i===v.me?"（你）":"")+'</span><span class="otag">'+tag+"</span></span>";
+}).join('<span class="oarrow">→</span>')+"</div></div>";}
 if(v.phase==="discuss"||v.chat.length){
 html+='<div class="chat" id="chatBox"><div class="act-title">發言區</div>'+
 (v.chat.length?v.chat.map(function(m){
 return "<div><b>"+esc(m.name)+"：</b>"+esc(m.text)+"</div>";}).join(""):
-'<div class="pmeta">還沒有人發言，說說你的鑑定結果吧（也可以說謊）。</div>')+"</div>";}
+'<div class="pmeta">還沒有人發言，輪到你時說說你的鑑定結果吧（也可以說謊）。</div>')+"</div>";}
 return html;}
 function actionsHTML(v){
 var me=v.seats[v.me],myTurn=v.phase==="turn"&&v.turnIdx===v.me;
@@ -1105,7 +1171,7 @@ v.myTurnResults.map(function(r){
 return r.beast>=0?esc(v.beasts[r.beast].name)+" 獸首：<b>"+esc(r.shown)+"</b>":esc(r.shown);
 }).join("<br>")+"</div>";
 if(v.remaining.length===0){
-h+='<div class="act-title">你是本輪尾家</div><div class="act-desc">全員行動完畢，進入自由發言。你將是下一輪起始玩家。</div>'+
+h+='<div class="act-title">你是本輪尾家</div><div class="act-desc">全員行動完畢，進入逐一發言（從你左手邊玩家開始，你最後發言）。'+(v.round<3?'你將是下一輪起始玩家。':'')+'</div>'+
 btn("結束本輪行動","uiDispatch(-1)");}
 else{
 h+='<div class="act-title">派票：選下一位行動玩家</div>'+
@@ -1115,14 +1181,28 @@ else{
 h+='<div class="act-title">等待 '+esc(v.seats[v.turnIdx].name)+' 行動…</div>'+
 '<div class="act-desc">對方正在暗地鑑定、決定能力與派票，你看不到他的結果。</div>';}}
 else if(v.phase==="discuss"){
-h+='<div class="act-title">自由發言</div><div class="act-desc">說出（或謊報）你的鑑定結果，討論要保護哪兩個獸首。</div>'+
+var spokenCount=v.seats.filter(function(s){return s.spoken;}).length;
+if(v.speakIdx===v.me){
+h+='<div class="act-title">逐一發言 · 輪到你發言（第 '+(v.speakPos+1)+" / "+v.speakOrder.length+' 位）</div>'+
+'<div class="act-desc">說出（或謊報）你的鑑定結果，並可用下方選單宣稱各獸首真假。送出後換下一位，全員發言完進入投票。</div>'+
 '<textarea id="chatInput" rows="2" maxlength="200" placeholder="輸入發言…" oninput="C.chatDraft=this.value">'+
 esc(C.chatDraft)+"</textarea>"+
-btn("送出發言","uiChatSend()")+
-btn(me.readyVote?"取消準備（繼續發言）":"準備進入投票","uiReadyVote()",me.readyVote?"dark":"")+
-(v.isHost?btn("房主：直接進入投票","uiForceVote()","dark"):"")+
-'<div class="act-desc">已準備：'+v.seats.filter(function(s){return s.readyVote;}).length+
-" / "+v.seats.length+"（全員準備自動進入投票）</div>";}
+v.currentIds.map(function(id){
+return '<div class="note-row"><span>宣稱 '+esc(v.beasts[id].name)+' 獸首</span>'+
+'<select onchange="uiClaimSel('+id+',this.value)">'+
+[["","未宣稱"],["真品","真品"],["贗品","贗品"],["無法鑑定","無法鑑定"]].map(function(o){
+return '<option value="'+o[0]+'" '+(C.claimSel[id]===o[0]?"selected":"")+">"+o[1]+"</option>";}).join("")+
+"</select></div>";}).join("")+
+btn("送出發言（換下一位）","uiChatSend()")+
+btn("不發表意見（跳過）","uiSpeakSkip()","dark");}
+else{
+h+='<div class="act-title">逐一發言 · 等待 '+
+esc(v.speakIdx>=0?v.seats[v.speakIdx].name:"")+' 發言…</div>'+
+'<div class="act-desc">從尾家左手邊開始依座位順序每人發言一次，輪到你時才能輸入發言與宣稱。已發言：'+
+spokenCount+" / "+v.seats.length+"，全員發言完自動進入投票。</div>";}
+if(v.isHost)
+h+=btn("房主：推進到下一位發言","uiForceSpeakNext()","dark")+
+btn("房主：直接進入投票","uiForceVote()","dark");}
 else if(v.phase==="vote"){
 if(me.voted){
 h+='<div class="act-title">已投票並鎖定</div><div class="act-desc">等待其他玩家投票，全員投完同時開票。已投：'+
@@ -1212,6 +1292,8 @@ if(C.screen==="home"||!v){app.innerHTML=homeHTML();restoreFocus();return;}
 /* reset local selections when turn / vote phase changes */
 var tk=v.round+"|"+v.phase+"|"+v.turnIdx+"|"+v.step;
 if(tk!==C.turnKey){C.turnKey=tk;C.selBeasts=[];}
+var sk=v.round+"|"+v.phase+"|"+(v.speakIdx==null?-1:v.speakIdx);
+if(sk!==C.speakKey){C.speakKey=sk;if(v.phase==="discuss"){C.claimSel={};C.chatDraft="";}}
 var vk=v.round+"|"+v.phase;
 if(v.phase==="vote"&&vk!==C.voteKey){C.voteKey=vk;C.alloc=[0,0,0,0];}
 if(v.phase==="lobby")app.innerHTML=lobbyHTML(v);

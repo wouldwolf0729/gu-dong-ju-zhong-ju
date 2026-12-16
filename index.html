@@ -108,6 +108,12 @@ table.score td,table.score th{border-bottom:1px solid #4a3414;padding:6px 4px;te
 .ochip.pending .odot{background:#444;color:#ccc}
 .ochip .otag{color:#241708;background:#d4af37;border-radius:999px;padding:0 7px;font-size:.72rem;font-weight:900}
 .oarrow{color:#d4af37;font-weight:900}
+.order-history{background:#120b04;border:1px solid #4a3414;border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.order-history .hist-title{font-weight:900;color:#d8c49a}
+.hist-row{display:flex;gap:8px;align-items:flex-start;margin-top:9px}
+.hist-label{flex:0 0 auto;background:#3a270f;border:1px solid #6b4d20;color:#f0d98c;border-radius:999px;padding:3px 10px;font-weight:900;font-size:.82rem;white-space:nowrap;margin-top:2px}
+.ochip.past{opacity:.9;font-size:.82rem;background:#1c1206}
+.ochip.past .odot{width:22px;height:22px;flex-basis:22px;font-size:.75rem}
 .cdot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.75);vertical-align:-2px;margin-right:7px}
 .free-note{resize:vertical;line-height:1.65;min-height:110px}
 @media(max-width:980px){
@@ -180,7 +186,7 @@ stopHostTimers();
 H={code:code,solo:!!solo,phase:"lobby",settings:{total:6,botFill:true,diff:"medium"},
 seats:[newSeat(name,false,"host")],countdown:null,cdTimer:null,botTimer:null,
 round:0,step:"",turnIdx:0,startIdx:0,lastIdx:0,beasts:[],currentIds:[],covered:{},
-laoActive:false,order:[],speakOrder:[],speakPos:0,chat:[],claims:[],roundResult:null,finalResult:null,
+laoActive:false,order:[],orderHistory:[],speakOrder:[],speakPos:0,chat:[],claims:[],roundResult:null,finalResult:null,
 event:"",log:[]};
 conns={};}
 function humanCount(){return H.seats.filter(function(s){return !s.bot;}).length;}
@@ -215,7 +221,7 @@ s.failRound=(s.role==="muhu"||s.role==="huang")?1+Math.floor(Math.random()*3):0;
 var realIds=shuffle([0,1,2,3,4,5,6,7,8,9,10,11].slice()).slice(0,6);
 H.beasts=ZODIAC.map(function(z,i){return{id:i,name:z,real:realIds.indexOf(i)>=0,
 status:"pool",revealed:false};});
-H.chat=[];H.claims=[];H.roundResult=null;H.finalResult=null;
+H.chat=[];H.claims=[];H.roundResult=null;H.finalResult=null;H.orderHistory=[];
 startRound(1,Math.floor(Math.random()*H.seats.length));}
 function startRound(r,startIdx){
 H.round=r;H.phase="turn";H.startIdx=startIdx;H.turnIdx=startIdx;
@@ -320,6 +326,9 @@ var rem=remainingIdx();
 if(rem.length>0&&rem.indexOf(target)<0)return"請派票給一位本輪尚未行動的玩家。";
 s.acted=true;H.order.push(idx);H.lastIdx=idx;s.attackedNow=false;
 if(rem.length===0){
+/* 保存本輪完整行動順序（公開資訊），之後幾輪與結算時都可回顧前面幾輪順序。 */
+H.orderHistory=H.orderHistory.filter(function(h){return h.round!==H.round;});
+H.orderHistory.push({round:H.round,order:H.order.slice()});
 H.phase="discuss";H.step="";
 /* 逐一發言：從尾家左手邊（座位順序下一位）開始，依座位順序每人發言一次，尾家最後發言。 */
 var n=H.seats.length;
@@ -423,7 +432,7 @@ function backToLobby(msg){
 stopHostTimers();
 H.seats=H.seats.filter(function(x){return !x.bot;});
 H.phase="lobby";H.round=0;H.step="";H.beasts=[];H.currentIds=[];H.chat=[];H.claims=[];
-H.roundResult=null;H.finalResult=null;H.speakOrder=[];H.speakPos=0;H.order=[];
+H.roundResult=null;H.finalResult=null;H.speakOrder=[];H.speakPos=0;H.order=[];H.orderHistory=[];
 H.seats.forEach(function(x){x.ready=false;x.role=null;x.chips=0;x.records=[];x.notices=[];
 x.attackCount=0;x.attackedNow=false;x.jiDisabled=false;x.spokenRound=0;x.readyVote=false;});
 logEvent(msg);broadcast();}
@@ -691,6 +700,7 @@ return{code:H.code,solo:H.solo,isHost:idx===0,me:idx,phase:H.phase,step:H.step,
 settings:H.settings,countdown:H.countdown,round:H.round,turnIdx:H.turnIdx,
 event:H.event,log:H.log.slice(0,12),chat:H.chat.slice(-60),
 order:H.order.slice(),startIdx:H.startIdx,lastIdx:H.lastIdx,
+orderHistory:(H.orderHistory||[]).map(function(h){return{round:h.round,order:h.order.slice()};}),
 speakOrder:H.speakOrder.slice(),speakPos:H.speakPos,speakIdx:currentSpeakerIdx(),
 currentIds:H.currentIds.slice(),
 beasts:H.beasts.map(function(b){return beastView(b,idx);}),
@@ -1030,6 +1040,27 @@ if(!chips.length)return"";
 return '<div class="order-strip"><div class="ostrip-title">本輪行動順序（第 '+v.round+' 輪）'+
 (pending?'<span class="ostrip-note">下一位由派票決定，尚未行動者順序未定</span>':"")+
 '</div><div class="ochips">'+chips.join('<span class="oarrow">→</span>')+"</div></div>";}
+function orderHistoryHTML(v){
+if(!v.round||v.phase==="lobby")return"";
+/* 本輪進行中只列前面幾輪；結算時本輪順序條已隱藏，改列全部輪次。 */
+var hist=(v.orderHistory||[]).filter(function(h){
+return h.order&&h.order.length&&(h.round<v.round||v.phase==="over");});
+if(!hist.length)return"";
+var rows=hist.map(function(h){
+var chips=h.order.map(function(i,pos){
+if(!v.seats[i])return"";
+var tag=pos===0?"起始":"";
+if(pos===h.order.length-1)
+tag=(tag?tag+" · ":"")+(h.round<3?"尾家 · 下一輪起始":"尾家");
+return '<span class="ochip past"><span class="odot" style="background:'+
+AVATAR_COLORS[i%8]+'">'+esc(v.seats[i].name.slice(0,1))+"</span>"+
+'<span class="onum">第 '+(pos+1)+" 個</span><span>"+esc(v.seats[i].name)+
+(i===v.me?"（你）":"")+"</span>"+(tag?'<span class="otag">'+tag+"</span>":"")+"</span>";
+}).filter(Boolean).join('<span class="oarrow">→</span>');
+return '<div class="hist-row"><span class="hist-label">第 '+h.round+' 輪順序</span>'+
+'<div class="ochips">'+chips+"</div></div>";}).join("");
+return '<div class="order-history"><div class="hist-title">'+
+(v.phase==="over"?"各輪行動順序":"前面幾輪行動順序")+"</div>"+rows+"</div>";}
 function playersHTML(v){
 return '<div class="players">'+v.seats.map(function(s,i){
 var status=[];
@@ -1094,6 +1125,7 @@ return "<tr><td>"+esc(s.name)+"</td><td>"+(s.role?ROLES[s.role].name:"")+
 var current=v.currentIds.map(function(id){return v.beasts[id];});
 if(current.length){
 html+=orderStripHTML(v);
+html+=orderHistoryHTML(v);
 html+='<h2>本輪獸首（2 真 2 假）</h2><div class="beasts">'+
 current.map(function(b,pos){return beastCardHTML(v,b,pos);}).join("")+"</div>";}
 var prot=v.beasts.filter(function(b){return b.status==="protected";});

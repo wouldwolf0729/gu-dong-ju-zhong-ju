@@ -1,0 +1,1148 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>古董局中局</title>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#140d06;--panel:#241708;--panel2:#2e1d0a;--line:#5a401c;--gold:#d4af37;--gold2:#f0d98c;--ink:#f5ead2}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#3a270f 0,#1c1206 55%,#100a04 100%);color:#f5ead2;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,select,textarea{font:inherit}
+button{min-height:44px;cursor:pointer}
+.wrap{max-width:1280px;margin:0 auto;padding:14px}
+.card{background:linear-gradient(180deg,#2b1c0b,#201405);border:1px solid #5a401c;border-radius:16px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+h1{margin:0;font-size:2.4rem;letter-spacing:.18em;color:#f0d98c;text-shadow:0 2px 0 #000}
+h2{margin:.2em 0 .6em;color:#f0d98c}
+.sub{color:#d8c49a;line-height:1.7}
+.err{background:#5b1616;border:1px solid #a33;color:#ffe1e1;border-radius:10px;padding:10px 14px;margin:10px 0}
+label{display:block;margin:12px 0 6px;color:#e8d5a8;font-weight:700}
+input[type=text],textarea,select{width:100%;padding:12px;border-radius:10px;border:1px solid #6b4d20;background:#170f05;color:#f5ead2;min-height:44px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1 1 64px;border-radius:999px;border:1px solid #6b4d20;background:#170f05;color:#e8d5a8;padding:10px 8px;font-weight:700}
+.seg button.on{background:#d4af37;color:#241708;border-color:#f0d98c}
+.btn{display:block;width:100%;border:0;border-radius:999px;padding:14px 18px;margin:10px 0;font-weight:900;font-size:1.05rem;background:linear-gradient(180deg,#e8c85a,#b8912a);color:#241708;box-shadow:0 4px 0 #6b4d20}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #6b4d20}
+.btn.dark{background:#2e1d0a;color:#f0d98c;border:1px solid #6b4d20;box-shadow:none}
+.btn.red{background:linear-gradient(180deg,#c0392b,#7b1d14);color:#fff;box-shadow:0 4px 0 #4a0f09}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.home-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;align-items:start}
+.hero{text-align:center;padding:28px 16px}
+.medals{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:16px 0}
+.medal{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#f0d98c,#a87f24 70%);color:#241708;font-weight:900;font-size:1.2rem;border:2px solid #6b4d20}
+details.rules{margin-top:14px;line-height:1.75;color:#e8dcc0}
+details.rules summary{cursor:pointer;font-weight:900;color:#f0d98c;min-height:36px;padding:6px 0}
+details.rules li{margin:6px 0}
+/* game table (SCOUT-like) */
+.topbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#0d0803;border:1px solid #5a401c;border-radius:14px;padding:10px 14px;margin-bottom:12px}
+.round-badge{background:#d4af37;color:#241708;border-radius:10px;padding:4px 14px;text-align:center;font-weight:900}
+.round-badge b{font-size:1.4rem;display:block;line-height:1.1}
+.phase-pill{background:#3a270f;border:1px solid #6b4d20;color:#f0d98c;border-radius:999px;padding:8px 14px;font-weight:800}
+.topbar .msg{flex:1 1 220px;color:#e8dcc0;line-height:1.5}
+.code-pill{background:#170f05;border:1px dashed #d4af37;color:#f0d98c;border-radius:999px;padding:8px 14px;font-weight:900;letter-spacing:.15em}
+.table{display:grid;grid-template-columns:250px 1fr 280px;gap:14px;align-items:start}
+.players{display:flex;flex-direction:column;gap:8px}
+.prow{display:flex;align-items:center;gap:10px;background:#201405;border:1px solid #4a3414;border-radius:12px;padding:8px 10px}
+.prow.turn{border-color:#d4af37;box-shadow:0 0 0 2px rgba(212,175,55,.35)}
+.prow.acted{opacity:.72}
+.avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#fff;border:2px solid rgba(255,255,255,.35)}
+.pname{font-weight:800;line-height:1.25;word-break:break-all}
+.pmeta{font-size:.82rem;color:#c9b285}
+.chip-pill{background:#0d0803;border:1px solid #d4af37;color:#f0d98c;border-radius:999px;padding:2px 10px;font-weight:900;font-size:.85rem;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:#43a047;flex:0 0 10px}
+.dot.off{background:#888}
+.beasts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.beast{background:linear-gradient(180deg,#33200d,#211405);border:2px solid #6b4d20;border-radius:16px;padding:14px;text-align:center;color:#f5ead2;width:100%}
+.beast.sel{border-color:#f0d98c;box-shadow:0 0 0 3px rgba(212,175,55,.45)}
+.beast .big{width:76px;height:76px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;font-size:2.2rem;font-weight:900;color:#241708;background:radial-gradient(circle at 35% 30%,#f7e7b0,#c49a35 72%);border:3px solid #6b4d20}
+.beast .bname{font-size:1.25rem;font-weight:900;color:#f0d98c}
+.tag{display:inline-block;border-radius:999px;padding:2px 10px;margin:4px 2px 0;font-size:.82rem;font-weight:800;background:#170f05;border:1px solid #6b4d20;color:#e8d5a8}
+.tag.real{background:#14532d;border-color:#43a047;color:#c8f7d4}
+.tag.fake{background:#5b1616;border-color:#c0392b;color:#ffd7d7}
+.tag.prot{background:#d4af37;color:#241708;border-color:#f0d98c}
+.vote-ctl{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
+.vote-ctl button{width:44px;height:44px;border-radius:50%;border:1px solid #d4af37;background:#170f05;color:#f0d98c;font-size:1.3rem;font-weight:900}
+.vote-ctl b{font-size:1.5rem;min-width:36px}
+.actions{display:flex;flex-direction:column;gap:10px}
+.pill-btn{border:0;border-radius:999px;padding:15px 18px;font-weight:900;font-size:1.05rem;background:linear-gradient(180deg,#e8c85a,#b8912a);color:#241708;box-shadow:0 4px 0 #6b4d20;text-align:center}
+.pill-btn:active{transform:translateY(2px)}
+.pill-btn.dark{background:#2e1d0a;color:#f0d98c;border:1px solid #6b4d20;box-shadow:none}
+.pill-btn.red{background:linear-gradient(180deg,#c0392b,#7b1d14);color:#fff;box-shadow:0 4px 0 #4a0f09}
+.pill-btn:disabled{opacity:.45}
+.act-title{font-weight:900;color:#f0d98c;font-size:1.1rem;line-height:1.5}
+.act-desc{color:#d8c49a;line-height:1.65;font-size:.95rem}
+.chat{margin-top:14px;background:#170f05;border:1px solid #4a3414;border-radius:14px;padding:12px;max-height:300px;overflow:auto}
+.chat div{margin:6px 0;line-height:1.55}
+.chat b{color:#f0d98c}
+.bottom{margin-top:14px;display:grid;grid-template-columns:340px 1fr 1fr;gap:14px;align-items:start}
+.rolecard{border-radius:16px;padding:16px;border:2px solid #d4af37;color:#fff}
+.rolecard.good{background:linear-gradient(160deg,#a93226,#641e16)}
+.rolecard.bad{background:linear-gradient(160deg,#2b2b2b,#050505)}
+.rolecard .rname{font-size:1.9rem;font-weight:900;letter-spacing:.1em}
+.rolecard .rfac{font-weight:900;opacity:.92}
+.rolecard p{line-height:1.65;margin:8px 0 0}
+.rec{line-height:1.7}
+.rec li{margin:3px 0}
+.notice{background:#3a270f;border:1px solid #d4af37;border-radius:10px;padding:8px 12px;margin:8px 0;line-height:1.6}
+.note-row{display:grid;grid-template-columns:1fr 130px;gap:8px;align-items:center;margin:8px 0}
+.log{color:#c9b285;line-height:1.65;font-size:.92rem}
+.log div{margin:4px 0}
+table.score{width:100%;border-collapse:collapse;line-height:1.7}
+table.score td,table.score th{border-bottom:1px solid #4a3414;padding:6px 4px;text-align:left}
+@media(max-width:980px){
+.home-grid{grid-template-columns:1fr}
+.table{grid-template-columns:1fr}
+.players{display:grid;grid-template-columns:1fr 1fr}
+.bottom{grid-template-columns:1fr}
+h1{font-size:1.9rem}
+}
+@media(max-width:520px){
+.players{grid-template-columns:1fr}
+.beasts{grid-template-columns:1fr 1fr;gap:8px}
+.beast{padding:10px 6px}.beast .big{width:58px;height:58px;font-size:1.7rem}
+.wrap{padding:10px}
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+"use strict";
+var PEER_PREFIX="gu-dong-ju-zhong-ju-v1-";
+var ZODIAC=["鼠","牛","虎","兔","龍","蛇","馬","羊","猴","雞","狗","豬"];
+var AVATAR_COLORS=["#a93226","#1a5276","#145a32","#7d3c98","#935116","#117a65","#6e5100","#922b21"];
+var BOT_NAMES=["鑑寶學徒","老掌櫃","收藏家","拍賣官","修復師","古玩商","博物館員"];
+var DIFFS={
+easy:{label:"簡單",desc:"鑑定與投票大多隨機，壞人不太會說謊。"},
+medium:{label:"中等",desc:"會依自己的鑑定結果發言與投票，壞人常說謊。"},
+hard:{label:"困難",desc:"記住所有宣稱，交叉比對後投票與猜測身分。"},
+expert:{label:"專家",desc:"精算票數分配、說謊與揭露猜測，幾乎不浪費籌碼。"}};
+var DIFF_ITEMS=[{v:"easy",label:"簡單"},{v:"medium",label:"中等"},{v:"hard",label:"困難"},{v:"expert",label:"專家"}];
+var ROLES={
+xuyuan:{name:"許願",fac:"good",appraise:2,desc:"好人陣營。鑑寶數 2：每回合可鑑定兩個寶物。"},
+fangzhen:{name:"方震",fac:"good",appraise:0,desc:"好人陣營。鑑寶數 0：不能鑑定；每回合可查看一位玩家的陣營（好人／壞人）。"},
+muhu:{name:"木戶加奈",fac:"good",appraise:1,desc:"好人陣營。鑑寶數 1；隨機一回合無法鑑定。"},
+huang:{name:"黃煙煙",fac:"good",appraise:1,desc:"好人陣營。鑑寶數 1；隨機一回合無法鑑定。"},
+ji:{name:"姬云浮",fac:"good",appraise:1,desc:"好人陣營。鑑寶數 1；不受老朝奉真假互換影響；被藥不然偷襲後整場無法鑑定。"},
+lao:{name:"老朝奉",fac:"bad",appraise:1,desc:"壞人陣營。鑑寶數 1；發動能力後，本輪在他後面行動的玩家（除己方陣營與姬云浮外）鑑定結果真假互換。與藥不然互認。"},
+yao:{name:"藥不然",fac:"bad",appraise:1,desc:"壞人陣營。鑑寶數 1；每回合鑑定後可偷襲任意玩家，被偷襲者下次輪到無法鑑定也無法發動能力；偷襲方震則許願連帶被偷襲。與老朝奉互認。"},
+zheng:{name:"鄭國渠",fac:"bad",appraise:1,desc:"壞人陣營。鑑寶數 1；不認識隊友；每回合鑑定後可覆蓋一個寶物，之後選它鑑定的人都顯示「無法鑑定」。"}};
+function composition(n){
+if(n===6)return["xuyuan","fangzhen","muhu","huang","lao","yao"];
+if(n===7)return["xuyuan","fangzhen","muhu","huang","lao","yao","zheng"];
+return["xuyuan","fangzhen","muhu","huang","ji","lao","yao","zheng"];}
+
+var C={screen:"home",view:null,isHost:false,solo:false,code:"",peer:null,conn:null,error:"",
+confirm:null,busy:false,form:{name:"",joinCode:"",soloTotal:6,soloDiff:"medium"},
+selBeasts:[],alloc:[0,0,0,0],chatDraft:"",notes:{},suspect:"",turnKey:"",voteKey:""};
+var H=null,conns={};
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));
+var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function uid(){return Math.random().toString(36).slice(2,10);}
+function makeCode(){var ch="ABCDEFGHJKMNPQRSTUVWXYZ23456789",s="";
+for(var i=0;i<5;i++)s+=ch[Math.floor(Math.random()*ch.length)];return s;}
+function clampName(n){return String(n||"").trim().slice(0,12);}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function diffLabel(d){return (DIFFS[d]||DIFFS.medium).label;}
+
+/* ---------- host state ---------- */
+function newSeat(name,bot,connId){return{uid:uid(),name:name,bot:!!bot,connId:connId||null,
+connected:true,ready:false,role:null,chips:0,acted:false,records:[],notices:[],
+attackedNext:false,attackedNow:false,jiDisabled:false,failRound:0,turnResults:[],
+readyVote:false,spokenRound:0,voteAlloc:null,voted:false,accuseTarget:-1,accused:false,
+botChecked:{}};}
+function hostInit(code,solo,name){
+stopHostTimers();
+H={code:code,solo:!!solo,phase:"lobby",settings:{total:6,botFill:true,diff:"medium"},
+seats:[newSeat(name,false,"host")],countdown:null,cdTimer:null,botTimer:null,
+round:0,step:"",turnIdx:0,startIdx:0,lastIdx:0,beasts:[],currentIds:[],covered:{},
+laoActive:false,order:[],chat:[],claims:[],roundResult:null,finalResult:null,
+event:"",log:[]};
+conns={};}
+function humanCount(){return H.seats.filter(function(s){return !s.bot;}).length;}
+function logEvent(msg){H.log.unshift(msg);if(H.log.length>30)H.log.length=30;H.event=msg;}
+function resetReady(){H.seats.forEach(function(s){s.ready=false;});stopCountdown();}
+function stopCountdown(){if(!H)return;if(H.cdTimer)clearInterval(H.cdTimer);H.cdTimer=null;H.countdown=null;}
+function stopBotTimer(){if(!H)return;if(H.botTimer)clearTimeout(H.botTimer);H.botTimer=null;}
+function stopHostTimers(){stopCountdown();stopBotTimer();}
+function maybeCountdown(){
+if(H.phase!=="lobby")return;
+var humans=H.seats.filter(function(s){return !s.bot;});
+var full=H.settings.botFill?humans.length>=1&&humans.length<=H.settings.total
+:humans.length===H.settings.total;
+var allReady=humans.length>0&&humans.every(function(s){return s.ready&&s.connected;});
+if(full&&allReady&&H.countdown==null){
+H.countdown=3;broadcast();
+var hostAtStart=H;
+H.cdTimer=setInterval(function(){if(H!==hostAtStart)return;H.countdown--;
+if(H.countdown<=0){stopCountdown();startGame();}
+else broadcast();},1000);}
+else if(!(full&&allReady)&&H.countdown!=null){stopCountdown();broadcast();}}
+function startGame(){
+stopHostTimers();
+var botsNeeded=H.settings.total-humanCount();
+var used=H.seats.map(function(s){return s.name;});
+var pool=BOT_NAMES.filter(function(n){return used.indexOf(n)<0;});
+for(var i=0;i<botsNeeded;i++)H.seats.push(newSeat(pool[i%pool.length]+"（機器人）",true,null));
+var roles=shuffle(composition(H.seats.length).slice());
+H.seats.forEach(function(s,i){s.role=roles[i];s.chips=0;s.records=[];s.notices=[];
+s.attackedNext=false;s.attackedNow=false;s.jiDisabled=false;s.botChecked={};
+s.failRound=(s.role==="muhu"||s.role==="huang")?1+Math.floor(Math.random()*3):0;});
+var realIds=shuffle([0,1,2,3,4,5,6,7,8,9,10,11].slice()).slice(0,6);
+H.beasts=ZODIAC.map(function(z,i){return{id:i,name:z,real:realIds.indexOf(i)>=0,
+status:"pool",revealed:false};});
+H.chat=[];H.claims=[];H.roundResult=null;H.finalResult=null;
+startRound(1,Math.floor(Math.random()*H.seats.length));}
+function startRound(r,startIdx){
+H.round=r;H.phase="turn";H.startIdx=startIdx;H.turnIdx=startIdx;
+H.covered={};H.laoActive=false;H.order=[];H.roundResult=null;
+var poolReal=shuffle(H.beasts.filter(function(b){return b.status==="pool"&&b.real;}));
+var poolFake=shuffle(H.beasts.filter(function(b){return b.status==="pool"&&!b.real;}));
+var chosen=shuffle([poolReal[0],poolReal[1],poolFake[0],poolFake[1]]);
+H.currentIds=chosen.map(function(b){return b.id;});
+chosen.forEach(function(b){b.status="current";b.revealed=false;});
+H.seats.forEach(function(s){s.chips+=2;s.acted=false;s.readyVote=false;s.voted=false;
+s.voteAlloc=null;s.turnResults=[];});
+logEvent("第 "+r+" / 3 輪開始，本輪獸首："+chosen.map(function(b){return b.name;}).join("、")+
+"（2 真 2 假）。每人得 2 枚投票籌碼，"+H.seats[startIdx].name+" 先行動。");
+beginTurn();}
+function beginTurn(){
+var s=H.seats[H.turnIdx];
+s.attackedNow=s.attackedNext;s.attackedNext=false;
+s.turnResults=[];
+H.step="appraise";
+logEvent("輪到 "+s.name+" 暗地行動：鑑定 → 能力 → 派票。");
+broadcast();}
+function canAppraise(s){
+if(s.role==="fangzhen")return{ok:false,reason:"方震鑑寶數 0，不能鑑定寶物。"};
+if(s.attackedNow)return{ok:false,reason:"你被藥不然偷襲了，本次無法鑑定，也無法發動能力。"};
+if(s.role==="ji"&&s.jiDisabled)return{ok:false,reason:"你曾被藥不然偷襲，整場無法鑑定。"};
+if((s.role==="muhu"||s.role==="huang")&&s.failRound===H.round)
+return{ok:false,reason:"本回合你隨機無法鑑定。"};
+return{ok:true,reason:""};}
+function appraiseResult(idx,beastId){
+var s=H.seats[idx],b=H.beasts[beastId];
+if(H.covered[beastId])return"無法鑑定";
+var shownReal=b.real;
+if(H.laoActive&&ROLES[s.role].fac==="good"&&s.role!=="ji")shownReal=!shownReal;
+return shownReal?"真品":"贗品";}
+function doAppraise(idx,ids){
+var s=H.seats[idx],ca=canAppraise(s);
+if(!ca.ok){s.turnResults=[{beast:-1,shown:"無法鑑定"}];H.step="ability";broadcast();return null;}
+var maxN=ROLES[s.role].appraise;
+ids=(ids||[]).filter(function(id,i){return H.currentIds.indexOf(id)>=0&&ids.indexOf(id)===i;});
+if(ids.length<1||ids.length>maxN)
+return"請選擇 "+(maxN===2?"1 至 2":"1")+" 個寶物鑑定。";
+s.turnResults=ids.map(function(id){
+var shown=appraiseResult(idx,id);
+s.records.push({round:H.round,beast:id,shown:shown});
+return{beast:id,shown:shown};});
+H.step="ability";broadcast();return null;}
+function applyAttack(targetIdx){
+var t=H.seats[targetIdx];
+t.attackedNext=true;
+t.notices.push("你被藥不然偷襲了！下次輪到你時無法鑑定，也無法發動能力。");
+if(t.role==="ji")t.jiDisabled=true;
+if(t.role==="fangzhen"){
+H.seats.forEach(function(s){if(s.role==="xuyuan"&&!s.attackedNext){
+s.attackedNext=true;
+s.notices.push("你被藥不然偷襲了！下次輪到你時無法鑑定，也無法發動能力。");}});}}
+function doAbility(idx,msg){
+var s=H.seats[idx];
+if(msg.kind!=="skip"){
+if(s.attackedNow)return"你被偷襲，本次無法發動能力。";
+if(s.role==="fangzhen"){
+var t=msg.targetSeat|0;
+if(t<0||t>=H.seats.length||t===idx)return"請選擇要查看陣營的玩家。";
+var fac=ROLES[H.seats[t].role].fac==="good"?"好人":"壞人";
+s.botChecked[t]=fac;
+s.notices.push("查驗 "+H.seats[t].name+"："+fac+"陣營。");
+s.turnResults.push({beast:-2,shown:H.seats[t].name+" 是"+fac+"陣營"});
+}else if(s.role==="lao"){
+H.laoActive=true;
+s.turnResults.push({beast:-2,shown:"已發動：之後行動者鑑定真假互換"});
+}else if(s.role==="yao"){
+var t2=msg.targetSeat|0;
+if(t2<0||t2>=H.seats.length||t2===idx)return"請選擇要偷襲的玩家。";
+applyAttack(t2);
+s.turnResults.push({beast:-2,shown:"已偷襲 "+H.seats[t2].name});
+}else if(s.role==="zheng"){
+var bid=msg.targetBeast|0;
+if(H.currentIds.indexOf(bid)<0)return"請選擇要覆蓋的寶物。";
+H.covered[bid]=true;
+s.turnResults.push({beast:-2,shown:"已覆蓋 "+H.beasts[bid].name+" 獸首"});
+}else return"你的角色沒有主動能力。";}
+H.step="dispatch";broadcast();return null;}
+function remainingIdx(){
+return H.seats.map(function(s,i){return i;}).filter(function(i){
+return i!==H.turnIdx&&!H.seats[i].acted;});}
+function doDispatch(idx,target){
+var s=H.seats[idx];
+s.acted=true;H.order.push(idx);H.lastIdx=idx;s.attackedNow=false;
+var rem=remainingIdx();
+if(rem.length===0){
+H.phase="discuss";H.step="";
+logEvent("第 "+H.round+" 輪全員行動完畢，進入自由發言。尾家 "+s.name+" 將是下一輪起始玩家。");
+broadcast();return null;}
+if(rem.indexOf(target)<0)return"請派票給一位本輪尚未行動的玩家。";
+logEvent(s.name+" 派票給 "+H.seats[target].name+"，輪到他行動。");
+H.turnIdx=target;beginTurn();return null;}
+function startVote(){
+H.phase="vote";H.step="";
+H.seats.forEach(function(s){s.voted=false;s.voteAlloc=null;});
+logEvent("進入同時投票：任意分配你的籌碼保護獸首，可保留不用。確認後鎖定。");
+broadcast();}
+function doVote(idx,alloc){
+var s=H.seats[idx];
+if(s.voted)return"你已經投票並鎖定了。";
+alloc=(alloc||[]).slice(0,4).map(function(v){return Math.max(0,Math.min(99,v|0));});
+while(alloc.length<4)alloc.push(0);
+var sum=alloc.reduce(function(a,b){return a+b;},0);
+if(sum>s.chips)return"票數超過你擁有的籌碼（"+s.chips+" 枚）。";
+s.voteAlloc=alloc;s.voted=true;s.chips-=sum;
+logEvent(s.name+" 已投票（鎖定）。");
+if(H.seats.every(function(x){return x.voted;}))revealVote();
+else broadcast();
+return null;}
+function revealVote(){
+var totals={};
+H.currentIds.forEach(function(id,pos){totals[id]=H.seats.reduce(function(a,s){
+return a+(s.voteAlloc?s.voteAlloc[pos]:0);},0);});
+var ranking=H.currentIds.slice().sort(function(a,b){
+if(totals[b]!==totals[a])return totals[b]-totals[a];
+return a-b;});
+var first=ranking[0],second=ranking[1];
+ranking.forEach(function(id,i){
+var b=H.beasts[id];
+if(i<2){b.status="protected";b.revealed=(i===1);}
+else{b.status="discarded";b.revealed=false;}});
+H.roundResult={totals:totals,ranking:ranking,first:first,second:second,
+secondReal:H.beasts[second].real};
+H.phase="roundResult";
+logEvent("開票！保護 "+H.beasts[first].name+"（真假不公開）與 "+H.beasts[second].name+
+"（公開："+(H.beasts[second].real?"真品":"贗品")+"）。");
+broadcast();}
+function protectedBeasts(){return H.beasts.filter(function(b){return b.status==="protected";});}
+function nextAfterResult(){
+if(H.round<3){startRound(H.round+1,H.lastIdx);return;}
+var realCount=protectedBeasts().filter(function(b){return b.real;}).length;
+if(realCount===6){finishGame(true);return;}
+H.phase="accuse";H.step="";
+H.seats.forEach(function(s){s.accused=(s.role==="zheng");s.accuseTarget=-1;});
+logEvent("身份揭露：老朝奉找許願、藥不然找方震、好人各找老朝奉。同時選擇，確認鎖定。");
+broadcast();}
+function doAccuse(idx,target){
+var s=H.seats[idx];
+if(s.role==="zheng")return"鄭國渠在此階段無動作。";
+if(s.accused)return"你已經確認並鎖定了。";
+if(target<0||target>=H.seats.length||target===idx)return"請選擇一位玩家。";
+s.accuseTarget=target;s.accused=true;
+logEvent(s.name+" 已完成揭露選擇（鎖定）。");
+if(H.seats.every(function(x){return x.accused;}))finishGame(false);
+else broadcast();
+return null;}
+function seatByRole(role){for(var i=0;i<H.seats.length;i++)if(H.seats[i].role===role)return i;return -1;}
+function finishGame(direct){
+H.phase="over";H.step="";
+var prot=protectedBeasts();
+var realCount=prot.filter(function(b){return b.real;}).length;
+var breakdown=[{label:"帶回真品 × "+realCount,pts:realCount}];
+var score=realCount,detail={};
+if(direct){
+H.finalResult={direct:true,score:6,goodWin:true,breakdown:breakdown,realCount:realCount,detail:detail};
+logEvent("許願陣營找齊 6 件真品，直接獲勝！");
+broadcast();return;}
+var laoIdx=seatByRole("lao"),yaoIdx=seatByRole("yao");
+var xuyuanIdx=seatByRole("xuyuan"),fangIdx=seatByRole("fangzhen");
+var laoFound=H.seats[laoIdx].accuseTarget===xuyuanIdx;
+var yaoFound=H.seats[yaoIdx].accuseTarget===fangIdx;
+var goodSeats=H.seats.filter(function(s){return ROLES[s.role].fac==="good";});
+var goodCorrect=goodSeats.filter(function(s){return s.accuseTarget===laoIdx;}).length;
+var majority=goodCorrect*2>goodSeats.length;
+if(!laoFound){score+=2;breakdown.push({label:"老朝奉沒找到許願",pts:2});}
+else breakdown.push({label:"老朝奉找到許願",pts:0});
+if(!yaoFound){score+=1;breakdown.push({label:"藥不然沒找到方震",pts:1});}
+else breakdown.push({label:"藥不然找到方震",pts:0});
+if(majority){score+=1;breakdown.push({label:"過半好人找到老朝奉（"+goodCorrect+"/"+goodSeats.length+"）",pts:1});}
+else breakdown.push({label:"好人找老朝奉未過半（"+goodCorrect+"/"+goodSeats.length+"）",pts:0});
+detail={laoFound:laoFound,yaoFound:yaoFound,goodCorrect:goodCorrect,goodTotal:goodSeats.length};
+H.finalResult={direct:false,score:score,goodWin:score>=6,breakdown:breakdown,
+realCount:realCount,detail:detail};
+logEvent("結算：好人方 "+score+" 分，"+(score>=6?"好人陣營獲勝！":"老朝奉陣營獲勝！"));
+broadcast();}
+function backToLobby(msg){
+stopHostTimers();
+H.seats=H.seats.filter(function(x){return !x.bot;});
+H.phase="lobby";H.round=0;H.step="";H.beasts=[];H.currentIds=[];H.chat=[];H.claims=[];
+H.roundResult=null;H.finalResult=null;
+H.seats.forEach(function(x){x.ready=false;x.role=null;x.chips=0;x.records=[];x.notices=[];});
+logEvent(msg);broadcast();}
+
+/* ---------- bots ---------- */
+function isBotControlled(s){return s.bot||!s.connected;}
+function botBelief(idx){
+/* score per current beast: positive = bot thinks real. Uses own records + claims. */
+var s=H.seats[idx],diff=H.settings.diff,score={};
+H.currentIds.forEach(function(id){score[id]=0;});
+var orderPos=H.order.indexOf(idx);
+s.records.forEach(function(r){
+if(score[r.beast]==null)return;
+var w=diff==="easy"?1.2:3;
+if(ROLES[s.role].fac==="good"&&(diff==="hard"||diff==="expert")&&orderPos>0)
+w*=1-orderPos/H.seats.length*0.55;
+if(r.shown==="真品")score[r.beast]+=w;
+else if(r.shown==="贗品")score[r.beast]-=w;});
+if(diff!=="easy"){
+H.claims.forEach(function(cl){
+if(cl.seat===idx||score[cl.beast]==null)return;
+var trust=ROLES[s.role].fac==="good"?(diff==="medium"?1.1:diff==="hard"?1.5:1.9):-0.4;
+if(cl.claimed==="真品")score[cl.beast]+=trust;
+else if(cl.claimed==="贗品")score[cl.beast]-=trust;});
+H.beasts.forEach(function(b){
+if(b.status==="protected"&&b.revealed&&score[b.id]!=null)score[b.id]=0;});}
+return score;}
+function botAppraiseIds(idx){
+var s=H.seats[idx],diff=H.settings.diff,maxN=ROLES[s.role].appraise;
+var known={};
+s.records.forEach(function(r){known[r.beast]=true;});
+var unknown=H.currentIds.filter(function(id){return !known[id];});
+var pool=(diff!=="easy"&&unknown.length)?unknown:H.currentIds.slice();
+shuffle(pool);
+return pool.slice(0,Math.min(maxN,pool.length));}
+function botAbilityMsg(idx){
+var s=H.seats[idx],diff=H.settings.diff;
+var others=H.seats.map(function(x,i){return i;}).filter(function(i){return i!==idx;});
+if(s.attackedNow)return{kind:"skip"};
+if(s.role==="fangzhen"){
+var unknown=others.filter(function(i){return !s.botChecked[i];});
+if(!unknown.length&&diff!=="easy")return{kind:"skip"};
+return{kind:"target",targetSeat:pick(unknown.length?unknown:others)};}
+if(s.role==="lao"){
+var p=diff==="easy"?0.4:diff==="medium"?0.7:diff==="hard"?0.9:1;
+var remaining=remainingIdx().length;
+if(remaining===0)return{kind:"skip"};
+return Math.random()<p?{kind:"activate"}:{kind:"skip"};}
+if(s.role==="yao"){
+var laoIdx=seatByRole("lao");
+var cands=others.filter(function(i){return i!==laoIdx;});
+/* prefer players who claimed 無法鑑定 (maybe 方震) on hard+ */
+if(diff==="hard"||diff==="expert"){
+var sus=cands.filter(function(i){return H.claims.some(function(cl){
+return cl.seat===i&&cl.claimed==="無法鑑定";});});
+if(sus.length&&Math.random()<0.7)cands=sus;}
+var p2=diff==="easy"?0.6:0.92;
+return Math.random()<p2?{kind:"target",targetSeat:pick(cands)}:{kind:"skip"};}
+if(s.role==="zheng"){
+var rec=s.records.filter(function(r){return r.round===H.round&&r.shown==="真品";});
+if(rec.length)return{kind:"target",targetBeast:rec[0].beast};
+if(diff==="easy"&&Math.random()<0.4)return{kind:"skip"};
+return{kind:"target",targetBeast:pick(H.currentIds)};}
+return{kind:"skip"};}
+function botDispatchTarget(idx){
+var rem=remainingIdx();
+if(!rem.length)return -1;
+var s=H.seats[idx],diff=H.settings.diff;
+if((diff==="hard"||diff==="expert")&&s.role==="lao"){
+var yaoIdx=seatByRole("yao");
+if(rem.indexOf(yaoIdx)>=0&&H.laoActive)return yaoIdx;}
+return pick(rem);}
+function botSpeak(idx){
+var s=H.seats[idx],diff=H.settings.diff;
+var recs=s.records.filter(function(r){return r.round===H.round;});
+var text;
+if(s.role==="fangzhen"){
+text=diff==="easy"?"我這輪沒鑑定到什麼，大家說說看。":"我先聽聽大家的鑑定結果。";
+H.claims.push({seat:idx,beast:-1,claimed:"無法鑑定",round:H.round});
+}else if(!recs.length||recs.every(function(r){return r.shown==="無法鑑定";})){
+text="我這輪無法鑑定，沒辦法提供資訊。";
+H.claims.push({seat:idx,beast:-1,claimed:"無法鑑定",round:H.round});
+}else{
+var usable=recs.filter(function(r){return r.shown!=="無法鑑定";});
+var show=(s.role==="xuyuan"&&diff==="easy")?usable:usable.slice(0,1);
+var lieP=ROLES[s.role].fac==="bad"?(diff==="easy"?0.3:diff==="medium"?0.6:diff==="hard"?0.85:0.95):0;
+var parts=show.map(function(r){
+var claimed=r.shown;
+if(Math.random()<lieP)claimed=claimed==="真品"?"贗品":"真品";
+H.claims.push({seat:idx,beast:r.beast,claimed:claimed,round:H.round});
+return H.beasts[r.beast].name+" 是"+claimed;});
+text="我鑑定 "+parts.join("、")+"。";}
+H.chat.push({seat:idx,name:s.name,text:text});
+s.spokenRound=H.round;s.readyVote=true;
+logEvent(s.name+" 發言完畢，準備投票。");
+if(H.seats.every(function(x){return x.readyVote;}))startVote();
+else broadcast();}
+function botVoteAlloc(idx){
+var s=H.seats[idx],diff=H.settings.diff;
+var alloc=[0,0,0,0];
+if(s.chips<=0)return alloc;
+if(diff==="easy"){
+var left=s.chips;
+while(left>0){alloc[Math.floor(Math.random()*4)]++;left--;}
+return alloc;}
+var belief=botBelief(idx);
+var want=ROLES[s.role].fac==="good"?1:-1;
+var ranked=H.currentIds.map(function(id,pos){return{pos:pos,v:want*belief[id]};})
+.sort(function(a,b){return b.v-a.v;});
+var spend=s.chips;
+if(H.round<3){
+if(diff==="medium")spend=Math.min(s.chips,3);
+else if(diff==="hard")spend=Math.min(s.chips,4);
+else spend=Math.min(s.chips,H.round===1?2:4);}
+var top=ranked.filter(function(r){return r.v>0;});
+if(!top.length)top=ranked.slice(0,2);
+if(diff==="expert"&&top[0].v>=3){alloc[top[0].pos]=spend;return alloc;}
+var weights=top.slice(0,2).map(function(r){return Math.max(0.5,r.v);});
+var wsum=weights.reduce(function(a,b){return a+b;},0);
+var assigned=0;
+top.slice(0,2).forEach(function(r,i){
+var n=i===0?Math.round(spend*weights[0]/wsum):spend-assigned;
+alloc[r.pos]+=n;assigned+=n;});
+return alloc;}
+function botAccuseTarget(idx){
+var s=H.seats[idx],diff=H.settings.diff;
+var others=H.seats.map(function(x,i){return i;}).filter(function(i){return i!==idx;});
+if(diff==="easy")return pick(others);
+var score={};others.forEach(function(i){score[i]=Math.random()*0.5;});
+if(s.role==="lao"){
+var yaoIdx=seatByRole("yao");delete score[yaoIdx];
+H.claims.forEach(function(cl){if(score[cl.seat]!=null&&cl.beast>=0)score[cl.seat]+=0.4;});
+}else if(s.role==="yao"){
+var laoIdx2=seatByRole("lao");delete score[laoIdx2];
+H.claims.forEach(function(cl){
+if(score[cl.seat]!=null&&cl.claimed==="無法鑑定")score[cl.seat]+=2;});
+}else{ /* good hunting lao: claims contradicting my records / revealed truth */
+var myRec={};
+s.records.forEach(function(r){if(r.shown!=="無法鑑定")myRec[r.beast]=r.shown;});
+H.beasts.forEach(function(b){if(b.revealed)myRec[b.id]=b.real?"真品":"贗品";});
+H.claims.forEach(function(cl){
+if(score[cl.seat]==null||cl.beast<0)return;
+if(myRec[cl.beast]&&cl.claimed!=="無法鑑定"&&cl.claimed!==myRec[cl.beast])
+score[cl.seat]+=2;
+var opposite=H.claims.filter(function(o){return o.beast===cl.beast&&o.seat!==cl.seat&&
+o.claimed!=="無法鑑定"&&cl.claimed!=="無法鑑定"&&o.claimed!==cl.claimed;}).length;
+if(opposite>=2)score[cl.seat]+=1.2;});
+if(s.role==="fangzhen"){
+others.forEach(function(i){
+if(s.botChecked[i]==="壞人")score[i]+=3;
+if(s.botChecked[i]==="好人")score[i]-=5;});}}
+var best=-1,bestV=-1e9;
+Object.keys(score).forEach(function(k){if(score[k]>bestV){bestV=score[k];best=+k;}});
+return best>=0?best:pick(others);}
+function needsBot(){
+if(!H)return false;
+if(H.phase==="turn")return isBotControlled(H.seats[H.turnIdx]);
+if(H.phase==="discuss")return H.seats.some(function(s){
+return isBotControlled(s)&&s.spokenRound!==H.round;});
+if(H.phase==="vote")return H.seats.some(function(s){return isBotControlled(s)&&!s.voted;});
+if(H.phase==="accuse")return H.seats.some(function(s){return isBotControlled(s)&&!s.accused;});
+return false;}
+function scheduleBots(){
+if(!H||H.botTimer||!needsBot())return;
+var hostAtStart=H;
+H.botTimer=setTimeout(function(){if(H!==hostAtStart)return;H.botTimer=null;botStep();},
+700+Math.random()*600);}
+function botStep(){
+if(!H)return;
+if(H.phase==="turn"){
+var idx=H.turnIdx;
+if(!isBotControlled(H.seats[idx]))return;
+if(H.step==="appraise"){
+var ca=canAppraise(H.seats[idx]);
+hostAction(idx,{a:"appraise",ids:ca.ok?botAppraiseIds(idx):[]});}
+else if(H.step==="ability"){
+var m=botAbilityMsg(idx);m.a="ability";hostAction(idx,m);}
+else if(H.step==="dispatch"){
+hostAction(idx,{a:"dispatch",target:botDispatchTarget(idx)});}
+return;}
+if(H.phase==="discuss"){
+for(var i=0;i<H.seats.length;i++){
+if(isBotControlled(H.seats[i])&&H.seats[i].spokenRound!==H.round){botSpeak(i);return;}}
+return;}
+if(H.phase==="vote"){
+for(var j=0;j<H.seats.length;j++){
+if(isBotControlled(H.seats[j])&&!H.seats[j].voted){
+hostAction(j,{a:"vote",alloc:botVoteAlloc(j)});return;}}
+return;}
+if(H.phase==="accuse"){
+for(var k=0;k<H.seats.length;k++){
+if(isBotControlled(H.seats[k])&&!H.seats[k].accused){
+hostAction(k,{a:"accuse",target:botAccuseTarget(k)});return;}}
+return;}}
+
+/* ---------- host actions ---------- */
+function hostAction(idx,msg){
+if(!H||idx<0||idx>=H.seats.length||!msg)return;
+var s=H.seats[idx],a=msg.a,err=null;
+if(a==="ready"&&H.phase==="lobby"&&!s.bot){
+s.ready=!s.ready;
+if(!s.ready)stopCountdown();
+broadcast();maybeCountdown();return;}
+if(a==="settings"&&idx===0&&H.phase==="lobby"){
+var total=Math.max(6,Math.min(8,msg.total|0));
+if(total<humanCount()){sendError(idx,"人數不能少於已加入的真人玩家數。");return;}
+H.settings.total=total;H.settings.botFill=!!msg.botFill;
+if(DIFFS[msg.diff])H.settings.diff=msg.diff;
+resetReady();broadcast();return;}
+if(a==="appraise"&&H.phase==="turn"&&H.turnIdx===idx&&H.step==="appraise")
+err=doAppraise(idx,msg.ids);
+else if(a==="ability"&&H.phase==="turn"&&H.turnIdx===idx&&H.step==="ability")
+err=doAbility(idx,msg);
+else if(a==="dispatch"&&H.phase==="turn"&&H.turnIdx===idx&&H.step==="dispatch")
+err=doDispatch(idx,msg.target|0);
+else if(a==="chat"&&H.phase==="discuss"){
+var text=String(msg.text||"").trim().slice(0,200);
+if(text){H.chat.push({seat:idx,name:s.name,text:text});broadcast();scheduleBots();}
+return;}
+else if(a==="readyVote"&&H.phase==="discuss"){
+s.readyVote=!s.readyVote;
+logEvent(s.name+(s.readyVote?" 準備進入投票。":" 取消準備，繼續發言。"));
+if(H.seats.every(function(x){return x.readyVote;}))startVote();
+else broadcast();
+return;}
+else if(a==="forceVote"&&idx===0&&H.phase==="discuss"){startVote();return;}
+else if(a==="vote"&&H.phase==="vote")err=doVote(idx,msg.alloc);
+else if(a==="next"&&idx===0&&H.phase==="roundResult"){nextAfterResult();return;}
+else if(a==="accuse"&&H.phase==="accuse")err=doAccuse(idx,msg.target|0);
+else if(a==="abort"&&idx===0&&H.phase!=="lobby"){backToLobby("房主中止遊戲，回到準備室。");return;}
+else if(a==="rematch"&&idx===0&&H.phase==="over"){backToLobby("回到準備室，可調整設定再開一局。");return;}
+if(err)sendError(idx,err);}
+function sendError(idx,msg){
+if(idx===0){C.error=msg;render();}
+else{var c=conns[H.seats[idx].connId];if(c)try{c.conn.send({t:"error",msg:msg});}catch(e){}}}
+
+/* ---------- views / broadcast (private info only to owner) ---------- */
+function beastView(b,idx){
+var over=H.phase==="over";
+var showReal=over||(b.status==="protected"&&b.revealed);
+return{id:b.id,name:b.name,status:b.status,
+revealed:b.revealed,real:showReal?b.real:null};}
+function viewFor(idx){
+var me=H.seats[idx];
+var teammate=-1;
+if(me.role==="lao")teammate=seatByRole("yao");
+else if(me.role==="yao")teammate=seatByRole("lao");
+var myTurn=H.phase==="turn"&&H.turnIdx===idx;
+return{code:H.code,solo:H.solo,isHost:idx===0,me:idx,phase:H.phase,step:H.step,
+settings:H.settings,countdown:H.countdown,round:H.round,turnIdx:H.turnIdx,
+event:H.event,log:H.log.slice(0,12),chat:H.chat.slice(-60),
+currentIds:H.currentIds.slice(),
+beasts:H.beasts.map(function(b){return beastView(b,idx);}),
+roundResult:H.roundResult,finalResult:H.finalResult,
+myRole:me.role,myChips:me.chips,myRecords:me.records,myNotices:me.notices,
+myTurnResults:myTurn||H.phase!=="turn"?me.turnResults:[],
+myCanAppraise:myTurn?canAppraise(me):null,myAttackedNow:myTurn?me.attackedNow:false,
+myJiDisabled:me.jiDisabled,teammate:teammate,
+remaining:H.phase==="turn"?remainingIdx():[],
+seats:H.seats.map(function(s,i){return{name:s.name,bot:s.bot,connected:s.connected,
+ready:s.ready,chips:s.chips,acted:s.acted,readyVote:s.readyVote,voted:s.voted,
+accused:s.accused,
+role:H.phase==="over"?s.role:null,
+accuseTarget:H.phase==="over"?s.accuseTarget:-1};})};}
+function broadcast(){
+if(!H)return;
+C.view=viewFor(0);C.isHost=true;
+H.seats.forEach(function(s,i){
+if(i===0||s.bot||!s.connId)return;
+var c=conns[s.connId];
+if(c&&s.connected)try{c.conn.send({t:"view",view:viewFor(i)});}catch(e){}});
+render();scheduleBots();}
+function sendAction(msg){
+C.error="";
+if(C.isHost)hostAction(0,msg);
+else if(C.conn)try{C.conn.send({t:"action",msg:msg});}
+catch(e){C.error="送出失敗，連線可能已中斷。";render();}}
+
+/* ---------- networking ---------- */
+function cleanupPeer(){
+try{if(C.conn)C.conn.close();}catch(e){}
+try{if(C.peer)C.peer.destroy();}catch(e){}
+C.peer=null;C.conn=null;}
+function goHome(msg){stopHostTimers();cleanupPeer();H=null;C.view=null;C.screen="home";
+C.isHost=false;C.solo=false;C.busy=false;C.confirm=null;C.error=msg||"";render();}
+function createRoom(){
+var name=clampName(C.form.name);
+if(!name){C.error="請先輸入你的名字。";render();return;}
+if(typeof Peer==="undefined"){C.error="連線元件載入失敗，請檢查網路後重新整理。";render();return;}
+cleanupPeer();C.busy=true;C.error="";render();
+tryOpenHostPeer(name,makeCode(),0);}
+function tryOpenHostPeer(name,code,attempt){
+var peer=new Peer(PEER_PREFIX+code.toLowerCase());C.peer=peer;
+peer.on("open",function(){
+if(C.peer!==peer)return;
+C.busy=false;C.isHost=true;C.solo=false;C.code=code;C.screen="room";
+hostInit(code,false,name);broadcast();});
+peer.on("connection",function(conn){if(C.peer===peer&&H)hostOnConnection(conn);});
+peer.on("error",function(err){
+if(C.peer!==peer)return;
+if(err&&err.type==="unavailable-id"&&attempt<5){try{peer.destroy();}catch(e){}
+tryOpenHostPeer(name,makeCode(),attempt+1);return;}
+if(!H){C.busy=false;C.error="建立房間失敗，請檢查網路後再試一次。";render();}});}
+function hostOnConnection(conn){
+conn.on("data",function(d){
+if(!d||!H)return;
+if(d.t==="join"){
+var name=clampName(d.name);
+if(!name){conn.send({t:"reject",msg:"名字不能空白。"});return;}
+var idx=-1;
+H.seats.forEach(function(s,i){if(!s.bot&&!s.connected&&s.name===name)idx=i;});
+if(idx>=0){
+H.seats[idx].connected=true;H.seats[idx].connId=conn.peer;
+conns[conn.peer]={conn:conn,seat:idx};
+logEvent(name+" 重新連線，接回座位。");
+conn.send({t:"joined"});broadcast();return;}
+if(H.phase!=="lobby"){conn.send({t:"reject",msg:"遊戲進行中，只有斷線玩家可用同名接回座位。"});return;}
+if(H.seats.some(function(s){return !s.bot&&s.name===name;})){
+conn.send({t:"reject",msg:"房間裡已有同名玩家，請換個名字。"});return;}
+if(humanCount()>=H.settings.total){
+conn.send({t:"reject",msg:"房間座位已滿（"+H.settings.total+" 人）。"});return;}
+H.seats.push(newSeat(name,false,conn.peer));
+conns[conn.peer]={conn:conn,seat:H.seats.length-1};
+resetReady();logEvent(name+" 加入房間。");
+conn.send({t:"joined"});broadcast();return;}
+if(d.t==="action"){
+var c=conns[conn.peer];
+if(c&&c.conn===conn)hostAction(c.seat,d.msg);}});
+conn.on("close",function(){hostOnDisconnect(conn.peer,conn);});
+conn.on("error",function(){hostOnDisconnect(conn.peer,conn);});}
+function hostOnDisconnect(peerId,conn){
+if(!H)return;
+var c=conns[peerId];if(!c||(conn&&c.conn!==conn))return;
+delete conns[peerId];
+var s=H.seats[c.seat];if(!s)return;
+if(H.phase==="lobby"){
+H.seats.splice(c.seat,1);
+Object.keys(conns).forEach(function(k){
+var found=H.seats.filter(function(x){return x.connId===k;})[0];
+conns[k].seat=H.seats.indexOf(found);});
+resetReady();logEvent(s.name+" 離開房間。");
+}else{
+s.connected=false;
+logEvent(s.name+" 斷線，由機器人託管；用同名重新加入可接回座位。");}
+broadcast();}
+function joinRoom(){
+var name=clampName(C.form.name);
+var code=String(C.form.joinCode||"").trim().toUpperCase();
+if(!name){C.error="請先輸入你的名字。";render();return;}
+if(code.length<4){C.error="請輸入房間碼。";render();return;}
+if(typeof Peer==="undefined"){C.error="連線元件載入失敗，請檢查網路後重新整理。";render();return;}
+C.busy=true;C.error="";render();
+cleanupPeer();
+var peer=new Peer();C.peer=peer;
+var timer=setTimeout(function(){
+if(C.peer!==peer)return;
+if(C.screen!=="room"){C.busy=false;
+C.error="連不到房間 "+code+"，請確認房間碼正確、房主頁面還開著。";
+cleanupPeer();render();}},12000);
+peer.on("open",function(){
+if(C.peer!==peer)return;
+var conn=peer.connect(PEER_PREFIX+code.toLowerCase(),{reliable:true});
+C.conn=conn;
+conn.on("open",function(){if(C.conn===conn)conn.send({t:"join",name:name});});
+conn.on("data",function(d){
+if(!d||C.conn!==conn)return;
+if(d.t==="joined"){clearTimeout(timer);C.busy=false;C.isHost=false;C.solo=false;
+C.code=code;C.screen="room";render();}
+else if(d.t==="view"){C.view=d.view;render();}
+else if(d.t==="reject"){clearTimeout(timer);C.busy=false;C.error=d.msg;cleanupPeer();render();}
+else if(d.t==="error"){C.error=d.msg;render();}});
+conn.on("close",function(){
+if(C.conn===conn&&C.screen==="room")
+goHome("與房主的連線已中斷。可用同名重新加入接回座位。");});
+conn.on("error",function(){
+if(C.conn!==conn)return;
+if(C.screen!=="room"){clearTimeout(timer);C.busy=false;
+C.error="連不到房間 "+code+"，請確認房間碼正確、房主頁面還開著。";
+cleanupPeer();render();}});});
+peer.on("error",function(){
+if(C.peer!==peer)return;
+if(C.screen!=="room"){clearTimeout(timer);C.busy=false;
+C.error="連不到房間 "+code+"，請確認房間碼正確、房主頁面還開著。";
+cleanupPeer();render();}});}
+function startSolo(){
+var name=clampName(C.form.name)||"你";
+cleanupPeer();
+C.error="";C.isHost=true;C.solo=true;C.code="SOLO";C.screen="room";
+hostInit("SOLO",true,name);
+H.settings.total=C.form.soloTotal;H.settings.botFill=true;H.settings.diff=C.form.soloDiff;
+startGame();}
+
+/* ---------- UI helpers ---------- */
+function segHTML(items,val,fn){
+return '<div class="seg">'+items.map(function(it){
+return '<button type="button" class="'+(String(it.v)===String(val)?"on":"")+
+'" onclick="'+fn+'(\''+it.v+'\')">'+it.label+"</button>";}).join("")+"</div>";}
+function uiSoloTotal(v){C.form.soloTotal=+v;render();}
+function uiSoloDiff(v){C.form.soloDiff=v;render();}
+function uiConfirm(kind){C.confirm=kind;render();}
+function uiCancelConfirm(){C.confirm=null;render();}
+function uiDoConfirm(){
+var k=C.confirm;C.confirm=null;
+if(k==="abort")sendAction({a:"abort"});
+else if(k==="rematch")sendAction({a:"rematch"});
+else if(k==="leave")goHome("");
+render();}
+function uiReady(){sendAction({a:"ready"});}
+function uiSetting(key,val){
+var v=C.view,s={total:v.settings.total,botFill:v.settings.botFill,diff:v.settings.diff};
+s[key]=val;sendAction({a:"settings",total:s.total,botFill:s.botFill,diff:s.diff});}
+function uiToggleBeast(id){
+var v=C.view;
+if(!v||v.phase!=="turn"||v.turnIdx!==v.me)return;
+if(v.step==="appraise"){
+var maxN=ROLES[v.myRole].appraise;
+var i=C.selBeasts.indexOf(id);
+if(i>=0)C.selBeasts.splice(i,1);
+else{if(C.selBeasts.length>=maxN)C.selBeasts.shift();C.selBeasts.push(id);}
+render();}
+else if(v.step==="ability"&&v.myRole==="zheng"){
+C.selBeasts=[id];render();}}
+function uiAppraise(){sendAction({a:"appraise",ids:C.selBeasts.slice()});C.selBeasts=[];}
+function uiAbilitySkip(){sendAction({a:"ability",kind:"skip"});}
+function uiAbilityActivate(){sendAction({a:"ability",kind:"activate"});}
+function uiAbilityTarget(i){sendAction({a:"ability",kind:"target",targetSeat:i});}
+function uiAbilityBeast(){
+if(!C.selBeasts.length){C.error="請先點選要覆蓋的獸首。";render();return;}
+sendAction({a:"ability",kind:"target",targetBeast:C.selBeasts[0]});C.selBeasts=[];}
+function uiDispatch(i){sendAction({a:"dispatch",target:i});}
+function uiChatSend(){
+var text=C.chatDraft.trim();if(!text)return;
+C.chatDraft="";sendAction({a:"chat",text:text});}
+function uiReadyVote(){sendAction({a:"readyVote"});}
+function uiForceVote(){sendAction({a:"forceVote"});}
+function uiAlloc(pos,delta){
+var v=C.view;if(!v)return;
+var next=C.alloc.slice();
+next[pos]=Math.max(0,next[pos]+delta);
+var sum=next.reduce(function(a,b){return a+b;},0);
+if(sum>v.myChips)return;
+C.alloc=next;render();}
+function uiVote(){sendAction({a:"vote",alloc:C.alloc.slice()});}
+function uiNext(){sendAction({a:"next"});}
+function uiAccuse(i){sendAction({a:"accuse",target:i});}
+function rulesHTML(){
+return '<details class="rules card"><summary>遊戲規則（6–8 人）</summary><ul>'+
+'<li><b>獸首</b>：十二獸首 6 真 6 假。共 3 輪，每輪隨機選 4 個獸首（必為 2 真 2 假），每人每輪得 2 枚投票籌碼，未用可保留到下輪。</li>'+
+'<li><b>角色組成</b>：6 人＝許願、方震、黃煙煙、木戶加奈、老朝奉、藥不然；7 人加鄭國渠；8 人再加姬云浮。好人互不知身分；老朝奉與藥不然互認；鄭國渠不認識隊友。</li>'+
+'<li><b>回合三件事</b>：起始玩家開始（首輪隨機，上一輪尾家為下一輪起始），每人輪到時暗地依序：1) 鑑定寶物（許願 2 個、方震 0 個、其他 1 個；木戶加奈／黃煙煙隨機一回合無法鑑定），主持顯示真品／贗品／無法鑑定；2) 選擇是否發動角色能力；3) 派票給任意一位本輪尚未行動的玩家進行他的回合。</li>'+
+'<li><b>能力</b>：方震每回合查看一位玩家陣營；老朝奉發動後，本輪在他後面行動者（除己方陣營與姬云浮外）鑑定真假互換；藥不然可偷襲任意玩家，被偷襲者下次輪到無法鑑定也無法發動能力並被告知，偷襲方震則許願連帶被偷襲，姬云浮被偷襲後整場無法鑑定；鄭國渠可覆蓋一個寶物，之後選它鑑定者都顯示無法鑑定。</li>'+
+'<li><b>發言與投票</b>：全員行動後自由發言，再同時投票任意分配票數保護獸首（可保留不用），確認鎖定、全員投完同時開票。最高票兩個獸首保護起來：第一高票不公開真假、第二高票公開真假；平票時生肖順序前面視為較高（鼠＞牛＞…＞豬）。未被保護的獸首淘汰不帶回。</li>'+
+'<li><b>結算</b>：帶回 6 件全是真品，許願陣營直接獲勝。否則身份揭露：老朝奉找許願、藥不然找方震、好人各找老朝奉（鄭國渠無動作）。好人計分：每帶回一真品 +1、老朝奉沒找到許願 +2、藥不然沒找到方震 +1、過半好人找到老朝奉 +1。好人 ≥6 分獲勝，否則老朝奉陣營獲勝。</li>'+
+'<li><b>機器人難度</b>：簡單大多隨機；中等依自己鑑定結果發言投票；困難記住宣稱交叉比對；專家精算票數與猜測。難度全房共用，房主在準備室設定，快速單人在首頁選；機器人只用自己知道的資訊判斷。</li>'+
+'<li><b>連線</b>：房主建立房間，把房間碼給朋友加入，不用帳號；對局期間房主頁面要保持開啟。有人斷線會由機器人託管，用同名重新加入可接回座位。身分與鑑定結果只會送給本人。</li>'+
+'</ul></details>';}
+function confirmHTML(){
+if(!C.confirm)return"";
+var text=C.confirm==="abort"?"確定要中止這局，回到準備室嗎？":
+C.confirm==="rematch"?"確定要回到準備室再開一局嗎？":"確定要離開房間嗎？";
+return '<div class="card" style="margin:12px 0"><div class="act-title">'+text+'</div>'+
+'<button type="button" class="btn red" onclick="uiDoConfirm()">確定</button>'+
+'<button type="button" class="btn dark" onclick="uiCancelConfirm()">取消</button></div>';}
+function homeHTML(){
+return '<div class="hero card"><div class="medals">'+ZODIAC.map(function(z){
+return '<span class="medal">'+z+"</span>";}).join("")+'</div>'+
+'<h1>古董局中局</h1><p class="sub">6–8 人推理桌遊 · 十二獸首 6 真 6 假 · 找齊真品，或揪出老朝奉</p></div>'+
+(C.error?'<div class="err">'+esc(C.error)+"</div>":"")+
+'<div class="home-grid" style="margin-top:14px"><div class="card">'+
+'<h2>建立 / 加入房間</h2>'+
+'<label for="nameInput">你的名字</label>'+
+'<input type="text" id="nameInput" maxlength="12" placeholder="輸入名字" value="'+esc(C.form.name)+
+'" oninput="C.form.name=this.value">'+
+'<button type="button" class="btn" '+(C.busy?"disabled":"")+' onclick="createRoom()">'+
+(C.busy?"連線中…":"建立房間（當房主）")+'</button>'+
+'<label for="codeInput">房間碼</label>'+
+'<input type="text" id="codeInput" maxlength="8" placeholder="輸入朋友給的房間碼" value="'+
+esc(C.form.joinCode)+'" oninput="C.form.joinCode=this.value.toUpperCase()">'+
+'<button type="button" class="btn dark" '+(C.busy?"disabled":"")+' onclick="joinRoom()">加入房間</button>'+
+'<p class="sub">不用帳號，朋友輸入房間碼即可加入；對局期間房主頁面要保持開啟。</p></div>'+
+'<div class="card"><h2>快速單人（機器人補位）</h2>'+
+'<label>總人數</label>'+segHTML([{v:6,label:"6 人"},{v:7,label:"7 人"},{v:8,label:"8 人"}],
+C.form.soloTotal,"uiSoloTotal")+
+'<label>機器人難度</label>'+segHTML(DIFF_ITEMS,C.form.soloDiff,"uiSoloDiff")+
+'<p class="sub">'+esc(DIFFS[C.form.soloDiff].desc)+'</p>'+
+'<button type="button" class="btn" onclick="startSolo()">快速單人開始</button></div></div>'+
+rulesHTML();}
+function lobbyHTML(v){
+var isHost=v.isHost;
+var seats=v.seats.map(function(s,i){
+return '<div class="prow"><span class="dot'+(s.connected?"":" off")+'"></span>'+
+'<span class="avatar" style="background:'+AVATAR_COLORS[i%8]+'">'+esc(s.name.slice(0,1))+"</span>"+
+'<div style="flex:1"><div class="pname">'+esc(s.name)+(i===0?"（房主）":"")+(i===v.me?"（你）":"")+"</div>"+
+'<div class="pmeta">'+(s.connected?"已連線":"斷線")+"</div></div>"+
+'<span class="chip-pill">'+(s.ready?"已準備":"未準備")+"</span></div>";}).join("");
+var empty=v.settings.total-v.seats.length;
+var emptyHTML="";
+for(var i=0;i<empty;i++)emptyHTML+='<div class="prow"><div class="pmeta">空位'+
+(v.settings.botFill?"（開局由機器人補位）":"（等待真人加入）")+"</div></div>";
+var settings=isHost?
+'<div class="card"><h2>房主設定</h2><label>總人數</label>'+
+segHTML([{v:6,label:"6 人"},{v:7,label:"7 人"},{v:8,label:"8 人"}],v.settings.total,
+"uiSettingTotal")+
+'<label>機器人補位</label>'+segHTML([{v:"1",label:"開啟"},{v:"0",label:"關閉"}],
+v.settings.botFill?"1":"0","uiSettingBotFill")+
+'<label>機器人難度</label>'+segHTML(DIFF_ITEMS,v.settings.diff,"uiSettingDiff")+
+'<p class="sub">'+esc(DIFFS[v.settings.diff].desc)+' 修改設定會重置全員準備狀態。</p></div>':
+'<div class="card"><h2>房間設定</h2><p class="sub">'+v.settings.total+" 人 · 機器人補位"+
+(v.settings.botFill?"開啟":"關閉")+" · 難度"+diffLabel(v.settings.diff)+"</p></div>";
+return topbarHTML(v,"準備室")+(C.error?'<div class="err">'+esc(C.error)+"</div>":"")+confirmHTML()+
+'<div class="home-grid"><div class="card"><h2>玩家（'+v.seats.length+" / "+v.settings.total+'）</h2>'+
+'<div class="players">'+seats+emptyHTML+"</div>"+
+(v.countdown!=null?'<div class="notice">全員準備完成，'+v.countdown+' 秒後開始…取消準備即可停止倒數。</div>':"")+
+'<button type="button" class="btn" onclick="uiReady()">'+
+(v.seats[v.me]&&v.seats[v.me].ready?"取消準備":"我準備好了")+"</button>"+
+'<button type="button" class="btn dark" onclick="uiConfirm(\'leave\')">離開房間</button>'+
+'<p class="sub">全員準備且座位可補滿後，3 秒倒數自動開始。房主頁面請保持開啟。</p></div>'+
+settings+"</div>"+rulesHTML();}
+function uiSettingTotal(v){uiSetting("total",+v);}
+function uiSettingBotFill(v){uiSetting("botFill",v==="1");}
+function uiSettingDiff(v){uiSetting("diff",v);}
+function phaseLabel(v){
+if(v.phase==="lobby")return"準備室";
+if(v.phase==="turn")return"行動階段 · "+({appraise:"鑑定",ability:"能力",dispatch:"派票"}[v.step]||"");
+if(v.phase==="discuss")return"自由發言";
+if(v.phase==="vote")return"同時投票";
+if(v.phase==="roundResult")return"開票結果";
+if(v.phase==="accuse")return"身份揭露";
+if(v.phase==="over")return"結算";
+return v.phase;}
+function topbarHTML(v,phaseOverride){
+return '<div class="topbar"><div class="round-badge"><small>第</small><b>'+
+(v.round||"–")+'</b><small>/ 3 輪</small></div>'+
+'<span class="phase-pill">'+esc(phaseOverride||phaseLabel(v))+"</span>"+
+'<div class="msg">'+esc(v.event||"")+"</div>"+
+(v.solo?'<span class="code-pill">單人模式</span>':
+'<span class="code-pill">房間碼 '+esc(v.code)+"</span>")+"</div>";}
+function playersHTML(v){
+return '<div class="players">'+v.seats.map(function(s,i){
+var status=[];
+if(v.phase==="turn"){if(i===v.turnIdx)status.push("行動中");else if(s.acted)status.push("已行動");else status.push("尚未行動");}
+if(v.phase==="discuss")status.push(s.readyVote?"準備投票":"發言中");
+if(v.phase==="vote")status.push(s.voted?"已投票":"投票中");
+if(v.phase==="accuse")status.push(s.accused?"已確認":"選擇中");
+if(s.bot)status.push("機器人");
+if(!s.connected)status.push("斷線託管");
+return '<div class="prow'+(v.phase==="turn"&&i===v.turnIdx?" turn":"")+
+(s.acted&&v.phase==="turn"?" acted":"")+'">'+
+'<span class="dot'+(s.connected?"":" off")+'"></span>'+
+'<span class="avatar" style="background:'+AVATAR_COLORS[i%8]+'">'+esc(s.name.slice(0,1))+"</span>"+
+'<div style="flex:1;min-width:0"><div class="pname">'+esc(s.name)+(i===v.me?"（你）":"")+"</div>"+
+'<div class="pmeta">'+esc(status.join(" · "))+"</div></div>"+
+'<span class="chip-pill">籌碼 '+s.chips+"</span></div>";}).join("")+"</div>";}
+function beastCardHTML(v,b,pos){
+var tags="";
+if(b.status==="protected")tags+='<span class="tag prot">已保護帶回</span>';
+if(b.status==="discarded")tags+='<span class="tag">未帶回</span>';
+if(b.real===true)tags+='<span class="tag real">真品</span>';
+if(b.real===false)tags+='<span class="tag fake">贗品</span>';
+if(v.phase==="roundResult"&&v.roundResult&&b.status!=="pool"&&
+v.roundResult.totals[b.id]!=null&&v.currentIds.indexOf(b.id)>=0)
+tags+='<span class="tag">'+v.roundResult.totals[b.id]+" 票</span>";
+if(v.phase==="roundResult"&&v.roundResult&&v.roundResult.first===b.id)
+tags+='<span class="tag">第一高票 · 真假不公開</span>';
+if(v.phase==="roundResult"&&v.roundResult&&v.roundResult.second===b.id)
+tags+='<span class="tag">第二高票 · 公開真假</span>';
+var sel=C.selBeasts.indexOf(b.id)>=0;
+var clickable=v.phase==="turn"&&v.turnIdx===v.me&&
+(v.step==="appraise"||(v.step==="ability"&&v.myRole==="zheng"))&&b.status==="current";
+var inner='<div class="big">'+b.name+'</div><div class="bname">'+b.name+" 獸首</div><div>"+tags+"</div>";
+if(v.phase==="vote"&&b.status==="current"&&!v.seats[v.me].voted){
+inner+='<div class="vote-ctl"><button type="button" aria-label="減少票數" onclick="uiAlloc('+
+pos+',-1)">−</button><b>'+C.alloc[pos]+'</b><button type="button" aria-label="增加票數" onclick="uiAlloc('+
+pos+',1)">＋</button></div>';}
+if(clickable)return '<button type="button" class="beast'+(sel?" sel":"")+
+'" onclick="uiToggleBeast('+b.id+')">'+inner+"</button>";
+return '<div class="beast'+(sel?" sel":"")+'">'+inner+"</div>";}
+function centerHTML(v){
+var html="";
+if(v.phase==="over"&&v.finalResult){
+var fr=v.finalResult;
+html+='<div class="card"><h2>'+(fr.goodWin?"好人陣營獲勝！":"老朝奉陣營獲勝！")+"</h2>"+
+(fr.direct?'<p class="sub">許願陣營找齊 6 件真品，直接獲勝。</p>':
+'<p class="sub">好人方總分 '+fr.score+" 分（≥6 好人勝）。</p>")+
+'<table class="score">'+fr.breakdown.map(function(x){
+return "<tr><td>"+esc(x.label)+"</td><td>+"+x.pts+"</td></tr>";}).join("")+"</table>"+
+'<h2 style="margin-top:14px">身分揭露</h2><table class="score">'+
+v.seats.map(function(s,i){
+var accuse=s.accuseTarget>=0?" → 指認 "+esc(v.seats[s.accuseTarget].name):"";
+return "<tr><td>"+esc(s.name)+"</td><td>"+(s.role?ROLES[s.role].name:"")+
+"（"+(s.role&&ROLES[s.role].fac==="good"?"好人":"壞人")+"）"+accuse+"</td></tr>";}).join("")+
+"</table></div>";}
+var current=v.currentIds.map(function(id){return v.beasts[id];});
+if(current.length){
+html+='<h2>本輪獸首（2 真 2 假）</h2><div class="beasts">'+
+current.map(function(b,pos){return beastCardHTML(v,b,pos);}).join("")+"</div>";}
+var prot=v.beasts.filter(function(b){return b.status==="protected";});
+if(prot.length&&v.phase!=="roundResult"){
+html+='<h2 style="margin-top:16px">已保護帶回（'+prot.length+' / 6）</h2><div class="beasts">'+
+prot.map(function(b){return beastCardHTML(v,b,-1);}).join("")+"</div>";}
+if(v.phase==="over"){
+var rest=v.beasts.filter(function(b){return b.status!=="protected";});
+html+='<h2 style="margin-top:16px">其餘獸首真假</h2><div class="beasts">'+
+rest.map(function(b){return beastCardHTML(v,b,-1);}).join("")+"</div>";}
+if(v.phase==="discuss"||v.chat.length){
+html+='<div class="chat" id="chatBox"><div class="act-title">發言區</div>'+
+(v.chat.length?v.chat.map(function(m){
+return "<div><b>"+esc(m.name)+"：</b>"+esc(m.text)+"</div>";}).join(""):
+'<div class="pmeta">還沒有人發言，說說你的鑑定結果吧（也可以說謊）。</div>')+"</div>";}
+return html;}
+function actionsHTML(v){
+var me=v.seats[v.me],myTurn=v.phase==="turn"&&v.turnIdx===v.me;
+var h='<div class="actions">';
+function btn(label,onclick,cls,disabled){
+return '<button type="button" class="pill-btn '+(cls||"")+'" '+(disabled?"disabled":"")+
+' onclick="'+onclick+'">'+label+"</button>";}
+if(v.phase==="turn"){
+if(myTurn&&v.step==="appraise"){
+var ca=v.myCanAppraise;
+if(ca&&!ca.ok){
+h+='<div class="act-title">無法鑑定</div><div class="act-desc">'+esc(ca.reason)+"</div>"+
+btn("繼續（進入能力步驟）","uiAppraise()");
+}else{
+var maxN=ROLES[v.myRole].appraise;
+h+='<div class="act-title">暗地鑑定</div><div class="act-desc">點選中央獸首，選擇 '+
+(maxN===2?"1 至 2":"1")+' 個鑑定。結果只有你看得到。已選 '+C.selBeasts.length+" 個。</div>"+
+btn("確認鑑定","uiAppraise()","",C.selBeasts.length===0);}}
+else if(myTurn&&v.step==="ability"){
+h+='<div class="act-title">你的鑑定結果</div><div class="act-desc">'+
+v.myTurnResults.map(function(r){
+return r.beast>=0?esc(v.beasts[r.beast].name)+" 獸首：<b>"+esc(r.shown)+"</b>":esc(r.shown);
+}).join("<br>")+"</div>";
+if(v.myAttackedNow){
+h+='<div class="act-desc">你被藥不然偷襲，本次無法發動能力。</div>'+
+btn("繼續（進入派票）","uiAbilitySkip()");}
+else if(v.myRole==="fangzhen"){
+h+='<div class="act-title">查看一位玩家的陣營</div>'+
+v.seats.map(function(s,i){return i===v.me?"":btn("查看 "+esc(s.name),"uiAbilityTarget("+i+")","dark");}).join("")+
+btn("不發動能力","uiAbilitySkip()","dark");}
+else if(v.myRole==="lao"){
+h+='<div class="act-desc">發動後，本輪在你後面行動的玩家（除己方陣營與姬云浮外）鑑定真假互換。</div>'+
+btn("發動老朝奉能力","uiAbilityActivate()","red")+
+btn("不發動能力","uiAbilitySkip()","dark");}
+else if(v.myRole==="yao"){
+h+='<div class="act-title">偷襲一位玩家</div><div class="act-desc">被偷襲者下次輪到無法鑑定也無法發動能力；偷襲方震則許願連帶被偷襲。</div>'+
+v.seats.map(function(s,i){return i===v.me?"":btn("偷襲 "+esc(s.name),"uiAbilityTarget("+i+")","dark");}).join("")+
+btn("不發動能力","uiAbilitySkip()","dark");}
+else if(v.myRole==="zheng"){
+h+='<div class="act-title">覆蓋一個寶物</div><div class="act-desc">點選中央獸首後確認；之後選它鑑定的人都顯示「無法鑑定」。</div>'+
+btn("確認覆蓋所選獸首","uiAbilityBeast()","red",C.selBeasts.length===0)+
+btn("不發動能力","uiAbilitySkip()","dark");}
+else{
+h+='<div class="act-desc">你的角色能力為被動效果，本步驟無主動能力可發動。</div>'+
+btn("繼續（進入派票）","uiAbilitySkip()");}}
+else if(myTurn&&v.step==="dispatch"){
+h+='<div class="act-title">你的結果</div><div class="act-desc">'+
+v.myTurnResults.map(function(r){
+return r.beast>=0?esc(v.beasts[r.beast].name)+" 獸首：<b>"+esc(r.shown)+"</b>":esc(r.shown);
+}).join("<br>")+"</div>";
+if(v.remaining.length===0){
+h+='<div class="act-title">你是本輪尾家</div><div class="act-desc">全員行動完畢，進入自由發言。你將是下一輪起始玩家。</div>'+
+btn("結束本輪行動","uiDispatch(-1)");}
+else{
+h+='<div class="act-title">派票：選下一位行動玩家</div>'+
+v.remaining.map(function(i){
+return btn("派票給 "+esc(v.seats[i].name),"uiDispatch("+i+")");}).join("");}}
+else{
+h+='<div class="act-title">等待 '+esc(v.seats[v.turnIdx].name)+' 行動…</div>'+
+'<div class="act-desc">對方正在暗地鑑定、決定能力與派票，你看不到他的結果。</div>';}}
+else if(v.phase==="discuss"){
+h+='<div class="act-title">自由發言</div><div class="act-desc">說出（或謊報）你的鑑定結果，討論要保護哪兩個獸首。</div>'+
+'<textarea id="chatInput" rows="2" maxlength="200" placeholder="輸入發言…" oninput="C.chatDraft=this.value">'+
+esc(C.chatDraft)+"</textarea>"+
+btn("送出發言","uiChatSend()")+
+btn(me.readyVote?"取消準備（繼續發言）":"準備進入投票","uiReadyVote()",me.readyVote?"dark":"")+
+(v.isHost?btn("房主：直接進入投票","uiForceVote()","dark"):"")+
+'<div class="act-desc">已準備：'+v.seats.filter(function(s){return s.readyVote;}).length+
+" / "+v.seats.length+"（全員準備自動進入投票）</div>";}
+else if(v.phase==="vote"){
+if(me.voted){
+h+='<div class="act-title">已投票並鎖定</div><div class="act-desc">等待其他玩家投票，全員投完同時開票。已投：'+
+v.seats.filter(function(s){return s.voted;}).length+" / "+v.seats.length+"</div>";}
+else{
+var used=C.alloc.reduce(function(a,b){return a+b;},0);
+h+='<div class="act-title">同時投票保護獸首</div><div class="act-desc">用中央獸首下方的 ＋／− 分配票數，可全押、可保留不用。你的籌碼 '+v.myChips+" 枚，已分配 "+used+" 票。</div>"+
+btn("確認投票（鎖定）","uiVote()");}}
+else if(v.phase==="roundResult"){
+var rr=v.roundResult;
+h+='<div class="act-title">開票結果</div><div class="act-desc">保護 '+
+esc(v.beasts[rr.first].name)+" 獸首（第一高票，真假不公開）與 "+
+esc(v.beasts[rr.second].name)+" 獸首（第二高票，公開："+(rr.secondReal?"真品":"贗品")+
+"）。其餘獸首淘汰不帶回。</div>"+
+(v.isHost?btn(v.round<3?"進入第 "+(v.round+1)+" 輪":"進入結算","uiNext()"):
+'<div class="act-desc">等待房主繼續…</div>');}
+else if(v.phase==="accuse"){
+if(v.myRole==="zheng"){
+h+='<div class="act-title">鄭國渠無動作</div><div class="act-desc">等待其他玩家完成揭露選擇…</div>';}
+else if(me.accused){
+h+='<div class="act-title">已確認並鎖定</div><div class="act-desc">等待全員完成後同時揭露計分。已完成：'+
+v.seats.filter(function(s){return s.accused;}).length+" / "+v.seats.length+"</div>";}
+else{
+var q=v.myRole==="lao"?"老朝奉：許願是誰？":v.myRole==="yao"?"藥不然：方震是誰？":"好人：老朝奉是誰？";
+h+='<div class="act-title">'+q+'</div><div class="act-desc">同時選擇，確認後鎖定，全員完成才揭露。</div>'+
+v.seats.map(function(s,i){return i===v.me?"":btn(esc(s.name),"uiAccuse("+i+")","dark");}).join("");}}
+else if(v.phase==="over"){
+h+='<div class="act-title">遊戲結束</div>'+
+(v.isHost?btn("回到準備室再開一局","uiConfirm('rematch')"):'<div class="act-desc">等待房主決定是否再開一局。</div>');}
+if(v.phase!=="over"&&v.isHost)
+h+=btn("中止遊戲","uiConfirm('abort')","dark");
+h+=btn("離開房間","uiConfirm('leave')","dark");
+h+="</div>";
+return h;}
+function bottomHTML(v){
+if(!v.myRole)return"";
+var role=ROLES[v.myRole];
+var roleCard='<div class="rolecard '+(role.fac==="good"?"good":"bad")+'">'+
+'<div class="rfac">'+(role.fac==="good"?"好人陣營":"壞人陣營")+" · 鑑寶數 "+role.appraise+"</div>"+
+'<div class="rname">'+role.name+"</div><p>"+esc(role.desc)+"</p>"+
+(v.teammate>=0?'<p><b>你的隊友：'+esc(v.seats[v.teammate].name)+"</b></p>":"")+
+(v.myRole==="zheng"?'<p>你不認識隊友。</p>':"")+
+'<p>投票籌碼：<b>'+v.myChips+"</b> 枚</p></div>";
+var records='<div class="card"><h2>我的鑑定紀錄（只有你看得到）</h2>'+
+(v.myNotices.length?v.myNotices.slice(-4).map(function(n){
+return '<div class="notice">'+esc(n)+"</div>";}).join(""):"")+
+(v.myRecords.length?'<ul class="rec">'+v.myRecords.map(function(r){
+return "<li>第 "+r.round+" 輪 · "+esc(v.beasts[r.beast].name)+" 獸首：<b>"+esc(r.shown)+"</b></li>";
+}).join("")+"</ul>":'<p class="sub">尚未鑑定任何寶物。</p>')+"</div>";
+var notes='<div class="card"><h2>我的筆記（只有你看得到）</h2>'+
+v.currentIds.map(function(id){
+var key=v.round+"-"+id;
+return '<div class="note-row"><span>'+esc(v.beasts[id].name)+' 獸首</span>'+
+'<select onchange="C.notes[\''+key+'\']=this.value">'+
+["未定","真品","贗品","無法鑑定"].map(function(o){
+return '<option '+(C.notes[key]===o?"selected":"")+">"+o+"</option>";}).join("")+
+"</select></div>";}).join("")+
+'<div class="note-row"><span>懷疑老朝奉是</span><select onchange="C.suspect=this.value">'+
+'<option value="">未定</option>'+v.seats.map(function(s,i){
+return i===v.me?"":'<option value="'+i+'" '+(String(C.suspect)===String(i)?"selected":"")+">"+
+esc(s.name)+"</option>";}).join("")+"</select></div>"+
+'<div class="log" style="margin-top:10px">'+v.log.map(function(l){
+return "<div>"+esc(l)+"</div>";}).join("")+"</div></div>";
+return '<div class="bottom">'+roleCard+records+notes+"</div>";}
+function gameHTML(v){
+return topbarHTML(v)+(C.error?'<div class="err">'+esc(C.error)+"</div>":"")+confirmHTML()+
+'<div class="table"><div>'+playersHTML(v)+"</div>"+
+"<div>"+centerHTML(v)+"</div>"+
+"<div>"+actionsHTML(v)+"</div></div>"+
+bottomHTML(v)+rulesHTML();}
+function render(){
+var app=document.getElementById("app");
+if(!app)return;
+var v=C.view;
+if(C.screen==="home"||!v){app.innerHTML=homeHTML();return;}
+/* reset local selections when turn / vote phase changes */
+var tk=v.round+"|"+v.phase+"|"+v.turnIdx+"|"+v.step;
+if(tk!==C.turnKey){C.turnKey=tk;C.selBeasts=[];}
+var vk=v.round+"|"+v.phase;
+if(v.phase==="vote"&&vk!==C.voteKey){C.voteKey=vk;C.alloc=[0,0,0,0];}
+if(v.phase==="lobby")app.innerHTML=lobbyHTML(v);
+else app.innerHTML=gameHTML(v);
+var chat=document.getElementById("chatBox");
+if(chat)chat.scrollTop=chat.scrollHeight;}
+render();
+</script>
+</body>
+</html>

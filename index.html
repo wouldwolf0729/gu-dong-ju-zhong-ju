@@ -92,6 +92,24 @@ details.rules li{margin:6px 0}
 .log div{margin:4px 0}
 table.score{width:100%;border-collapse:collapse;line-height:1.7}
 table.score td,table.score th{border-bottom:1px solid #4a3414;padding:6px 4px;text-align:left}
+.order-badge{display:inline-block;margin-top:4px;border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:900;background:#170f05;border:1px solid #6b4d20;color:#e8d5a8}
+.order-badge.done{background:#3a270f;border-color:#d4af37;color:#f0d98c}
+.order-badge.now{background:#d4af37;border-color:#f0d98c;color:#241708}
+.order-badge.wait{border-color:#555;color:#aaa}
+.order-strip{background:#170f05;border:1px solid #5a401c;border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.order-strip .ostrip-title{font-weight:900;color:#f0d98c;margin-bottom:8px}
+.order-strip .ostrip-note{color:#c9b285;font-size:.85rem;font-weight:400;margin-left:6px}
+.ochips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ochip{display:inline-flex;align-items:center;gap:6px;background:#241708;border:1px solid #6b4d20;border-radius:999px;padding:4px 10px 4px 4px;font-weight:800;font-size:.88rem}
+.ochip .odot{width:26px;height:26px;flex:0 0 26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:.82rem;border:2px solid rgba(255,255,255,.4)}
+.ochip .onum{color:#f0d98c;font-size:.78rem;font-weight:900}
+.ochip.now{border-color:#f0d98c;box-shadow:0 0 0 2px rgba(212,175,55,.5);background:#3a270f}
+.ochip.pending{border-style:dashed;border-color:#555;color:#999;background:#1a1a1a}
+.ochip.pending .odot{background:#444;color:#ccc}
+.ochip .otag{color:#241708;background:#d4af37;border-radius:999px;padding:0 7px;font-size:.72rem;font-weight:900}
+.oarrow{color:#d4af37;font-weight:900}
+.cdot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.75);vertical-align:-2px;margin-right:7px}
+.free-note{resize:vertical;line-height:1.65;min-height:110px}
 @media(max-width:980px){
 .home-grid{grid-template-columns:1fr}
 .table{grid-template-columns:1fr}
@@ -113,7 +131,7 @@ h1{font-size:1.9rem}
 "use strict";
 var PEER_PREFIX="gu-dong-ju-zhong-ju-v1-";
 var ZODIAC=["鼠","牛","虎","兔","龍","蛇","馬","羊","猴","雞","狗","豬"];
-var AVATAR_COLORS=["#a93226","#1a5276","#145a32","#7d3c98","#935116","#117a65","#6e5100","#922b21"];
+var AVATAR_COLORS=["#a93226","#1a5276","#145a32","#7d3c98","#935116","#117a65","#6e5100","#b03a7a"];
 var BOT_NAMES=["鑑寶學徒","老掌櫃","收藏家","拍賣官","修復師","古玩商","博物館員"];
 var DIFFS={
 easy:{label:"簡單",desc:"鑑定與投票大多隨機，壞人不太會說謊。"},
@@ -137,7 +155,7 @@ return["xuyuan","fangzhen","muhu","huang","ji","lao","yao","zheng"];}
 
 var C={screen:"home",view:null,isHost:false,solo:false,code:"",peer:null,conn:null,error:"",
 confirm:null,busy:false,form:{name:"",joinCode:"",soloTotal:6,soloDiff:"medium"},
-selBeasts:[],alloc:[0,0,0,0],chatDraft:"",notes:{},suspect:"",turnKey:"",voteKey:""};
+selBeasts:[],alloc:[0,0,0,0],chatDraft:"",notes:{},suspect:"",freeNote:"",turnKey:"",voteKey:""};
 var H=null,conns={};
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
@@ -631,6 +649,7 @@ var myTurn=H.phase==="turn"&&H.turnIdx===idx;
 return{code:H.code,solo:H.solo,isHost:idx===0,me:idx,phase:H.phase,step:H.step,
 settings:H.settings,countdown:H.countdown,round:H.round,turnIdx:H.turnIdx,
 event:H.event,log:H.log.slice(0,12),chat:H.chat.slice(-60),
+order:H.order.slice(),startIdx:H.startIdx,lastIdx:H.lastIdx,
 currentIds:H.currentIds.slice(),
 beasts:H.beasts.map(function(b){return beastView(b,idx);}),
 roundResult:H.roundResult,finalResult:H.finalResult,
@@ -664,7 +683,8 @@ try{if(C.conn)C.conn.close();}catch(e){}
 try{if(C.peer)C.peer.destroy();}catch(e){}
 C.peer=null;C.conn=null;}
 function goHome(msg){stopHostTimers();cleanupPeer();H=null;C.view=null;C.screen="home";
-C.isHost=false;C.solo=false;C.busy=false;C.confirm=null;C.error=msg||"";render();}
+C.isHost=false;C.solo=false;C.busy=false;C.confirm=null;C.error=msg||"";
+C.freeNote="";C.notes={};C.suspect="";render();}
 function createRoom(){
 var name=clampName(C.form.name);
 if(!name){C.error="請先輸入你的名字。";render();return;}
@@ -768,6 +788,7 @@ function startSolo(){
 var name=clampName(C.form.name)||"你";
 cleanupPeer();
 C.error="";C.isHost=true;C.solo=true;C.code="SOLO";C.screen="room";
+C.freeNote="";C.notes={};C.suspect="";
 hostInit("SOLO",true,name);
 H.settings.total=C.form.soloTotal;H.settings.botFill=true;H.settings.diff=C.form.soloDiff;
 startGame();}
@@ -825,6 +846,8 @@ C.alloc=next;render();}
 function uiVote(){sendAction({a:"vote",alloc:C.alloc.slice()});}
 function uiNext(){sendAction({a:"next"});}
 function uiAccuse(i){sendAction({a:"accuse",target:i});}
+function uiClearFreeNote(){C.freeNote="";render();
+var el=document.getElementById("freeNote");if(el)el.focus();}
 function rulesHTML(){
 return '<details class="rules card"><summary>遊戲規則（6–8 人）</summary><ul>'+
 '<li><b>獸首</b>：十二獸首 6 真 6 假。共 3 輪，每輪隨機選 4 個獸首（必為 2 真 2 假），每人每輪得 2 枚投票籌碼，未用可保留到下輪。</li>'+
@@ -917,6 +940,47 @@ return '<div class="topbar"><div class="round-badge"><small>第</small><b>'+
 '<div class="msg">'+esc(v.event||"")+"</div>"+
 (v.solo?'<span class="code-pill">單人模式</span>':
 '<span class="code-pill">房間碼 '+esc(v.code)+"</span>")+"</div>";}
+function colorDot(i){
+return '<span class="cdot" style="background:'+AVATAR_COLORS[i%8]+'"></span>';}
+function orderBadgeHTML(v,i){
+if(!v.round||v.phase==="lobby")return"";
+var order=v.order||[],pos=order.indexOf(i);
+if(pos>=0){
+var extra=pos===0?" · 起始":"";
+if(pos===order.length-1&&order.length===v.seats.length)
+extra+=(v.round<3?" · 尾家（下一輪起始）":" · 尾家");
+return '<span class="order-badge done">第 '+(pos+1)+" 個行動"+extra+"</span>";}
+if(v.phase==="turn"&&i===v.turnIdx)
+return '<span class="order-badge now">第 '+(order.length+1)+" 個行動中"+
+(order.length===0?" · 起始":"")+"</span>";
+if(v.phase==="turn")
+return '<span class="order-badge wait">待行動 · 派票決定</span>';
+return"";}
+function orderStripHTML(v){
+if(!v.round||v.phase==="lobby"||v.phase==="over")return"";
+var order=v.order||[],chips=[];
+function chip(i,num,cls,tag){
+return '<span class="ochip '+(cls||"")+'"><span class="odot" style="background:'+
+AVATAR_COLORS[i%8]+'">'+esc(v.seats[i].name.slice(0,1))+"</span>"+
+'<span class="onum">第 '+num+" 個</span><span>"+esc(v.seats[i].name)+
+(i===v.me?"（你）":"")+"</span>"+(tag?'<span class="otag">'+tag+"</span>":"")+"</span>";}
+order.forEach(function(i,pos){
+var tag=pos===0?"起始":"";
+if(pos===order.length-1&&order.length===v.seats.length)
+tag=(tag?tag+" · ":"")+(v.round<3?"尾家 · 下一輪起始":"尾家");
+chips.push(chip(i,pos+1,"done",tag));});
+var pending=0;
+if(v.phase==="turn"){
+chips.push(chip(v.turnIdx,order.length+1,"now",
+(order.length===0?"起始 · ":"")+"行動中"));
+pending=v.seats.length-order.length-1;
+for(var k=0;k<pending;k++){
+chips.push('<span class="ochip pending"><span class="odot">?</span>'+
+'<span class="onum">第 '+(order.length+2+k)+' 個</span><span>待派票</span></span>');}}
+if(!chips.length)return"";
+return '<div class="order-strip"><div class="ostrip-title">本輪行動順序（第 '+v.round+' 輪）'+
+(pending?'<span class="ostrip-note">下一位由派票決定，尚未行動者順序未定</span>':"")+
+'</div><div class="ochips">'+chips.join('<span class="oarrow">→</span>')+"</div></div>";}
 function playersHTML(v){
 return '<div class="players">'+v.seats.map(function(s,i){
 var status=[];
@@ -931,7 +995,7 @@ return '<div class="prow'+(v.phase==="turn"&&i===v.turnIdx?" turn":"")+
 '<span class="dot'+(s.connected?"":" off")+'"></span>'+
 '<span class="avatar" style="background:'+AVATAR_COLORS[i%8]+'">'+esc(s.name.slice(0,1))+"</span>"+
 '<div style="flex:1;min-width:0"><div class="pname">'+esc(s.name)+(i===v.me?"（你）":"")+"</div>"+
-'<div class="pmeta">'+esc(status.join(" · "))+"</div></div>"+
+'<div class="pmeta">'+esc(status.join(" · "))+"</div>"+orderBadgeHTML(v,i)+"</div>"+
 '<span class="chip-pill">籌碼 '+s.chips+"</span></div>";}).join("")+"</div>";}
 function beastCardHTML(v,b,pos){
 var tags="";
@@ -974,6 +1038,7 @@ return "<tr><td>"+esc(s.name)+"</td><td>"+(s.role?ROLES[s.role].name:"")+
 "</table></div>";}
 var current=v.currentIds.map(function(id){return v.beasts[id];});
 if(current.length){
+html+=orderStripHTML(v);
 html+='<h2>本輪獸首（2 真 2 假）</h2><div class="beasts">'+
 current.map(function(b,pos){return beastCardHTML(v,b,pos);}).join("")+"</div>";}
 var prot=v.beasts.filter(function(b){return b.status==="protected";});
@@ -1017,7 +1082,7 @@ h+='<div class="act-desc">你被藥不然偷襲，本次無法發動能力。</d
 btn("繼續（進入派票）","uiAbilitySkip()");}
 else if(v.myRole==="fangzhen"){
 h+='<div class="act-title">查看一位玩家的陣營</div>'+
-v.seats.map(function(s,i){return i===v.me?"":btn("查看 "+esc(s.name),"uiAbilityTarget("+i+")","dark");}).join("")+
+v.seats.map(function(s,i){return i===v.me?"":btn(colorDot(i)+"查看 "+esc(s.name),"uiAbilityTarget("+i+")","dark");}).join("")+
 btn("不發動能力","uiAbilitySkip()","dark");}
 else if(v.myRole==="lao"){
 h+='<div class="act-desc">發動後，本輪在你後面行動的玩家（除己方陣營與姬云浮外）鑑定真假互換。</div>'+
@@ -1025,7 +1090,7 @@ btn("發動老朝奉能力","uiAbilityActivate()","red")+
 btn("不發動能力","uiAbilitySkip()","dark");}
 else if(v.myRole==="yao"){
 h+='<div class="act-title">偷襲一位玩家</div><div class="act-desc">被偷襲者下次輪到無法鑑定也無法發動能力；偷襲方震則許願連帶被偷襲。</div>'+
-v.seats.map(function(s,i){return i===v.me?"":btn("偷襲 "+esc(s.name),"uiAbilityTarget("+i+")","dark");}).join("")+
+v.seats.map(function(s,i){return i===v.me?"":btn(colorDot(i)+"偷襲 "+esc(s.name),"uiAbilityTarget("+i+")","dark");}).join("")+
 btn("不發動能力","uiAbilitySkip()","dark");}
 else if(v.myRole==="zheng"){
 h+='<div class="act-title">覆蓋一個寶物</div><div class="act-desc">點選中央獸首後確認；之後選它鑑定的人都顯示「無法鑑定」。</div>'+
@@ -1045,7 +1110,7 @@ btn("結束本輪行動","uiDispatch(-1)");}
 else{
 h+='<div class="act-title">派票：選下一位行動玩家</div>'+
 v.remaining.map(function(i){
-return btn("派票給 "+esc(v.seats[i].name),"uiDispatch("+i+")");}).join("");}}
+return btn(colorDot(i)+"派票給 "+esc(v.seats[i].name),"uiDispatch("+i+")");}).join("");}}
 else{
 h+='<div class="act-title">等待 '+esc(v.seats[v.turnIdx].name)+' 行動…</div>'+
 '<div class="act-desc">對方正在暗地鑑定、決定能力與派票，你看不到他的結果。</div>';}}
@@ -1083,7 +1148,7 @@ v.seats.filter(function(s){return s.accused;}).length+" / "+v.seats.length+"</di
 else{
 var q=v.myRole==="lao"?"老朝奉：許願是誰？":v.myRole==="yao"?"藥不然：方震是誰？":"好人：老朝奉是誰？";
 h+='<div class="act-title">'+q+'</div><div class="act-desc">同時選擇，確認後鎖定，全員完成才揭露。</div>'+
-v.seats.map(function(s,i){return i===v.me?"":btn(esc(s.name),"uiAccuse("+i+")","dark");}).join("");}}
+v.seats.map(function(s,i){return i===v.me?"":btn(colorDot(i)+esc(s.name),"uiAccuse("+i+")","dark");}).join("");}}
 else if(v.phase==="over"){
 h+='<div class="act-title">遊戲結束</div>'+
 (v.isHost?btn("回到準備室再開一局","uiConfirm('rematch')"):'<div class="act-desc">等待房主決定是否再開一局。</div>');}
@@ -1119,6 +1184,10 @@ return '<option '+(C.notes[key]===o?"selected":"")+">"+o+"</option>";}).join("")
 '<option value="">未定</option>'+v.seats.map(function(s,i){
 return i===v.me?"":'<option value="'+i+'" '+(String(C.suspect)===String(i)?"selected":"")+">"+
 esc(s.name)+"</option>";}).join("")+"</select></div>"+
+'<label for="freeNote">空白筆記（只有你看得到）</label>'+
+'<textarea id="freeNote" class="free-note" rows="6" placeholder="自由記錄：誰說了什麼、誰可疑、票要怎麼投…" '+
+'oninput="C.freeNote=this.value">'+esc(C.freeNote)+"</textarea>"+
+'<button type="button" class="btn dark" onclick="uiClearFreeNote()">清空空白筆記</button>'+
 '<div class="log" style="margin-top:10px">'+v.log.map(function(l){
 return "<div>"+esc(l)+"</div>";}).join("")+"</div></div>";
 return '<div class="bottom">'+roleCard+records+notes+"</div>";}
@@ -1131,8 +1200,15 @@ bottomHTML(v)+rulesHTML();}
 function render(){
 var app=document.getElementById("app");
 if(!app)return;
+/* preserve in-progress typing (free note / chat / name) across re-renders */
+var active=document.activeElement,focusId=null,selStart=null,selEnd=null;
+if(active&&active.id&&/^(freeNote|chatInput|nameInput|codeInput)$/.test(active.id)){
+focusId=active.id;
+if(focusId==="freeNote")C.freeNote=active.value;
+if(focusId==="chatInput")C.chatDraft=active.value;
+try{selStart=active.selectionStart;selEnd=active.selectionEnd;}catch(e){}}
 var v=C.view;
-if(C.screen==="home"||!v){app.innerHTML=homeHTML();return;}
+if(C.screen==="home"||!v){app.innerHTML=homeHTML();restoreFocus();return;}
 /* reset local selections when turn / vote phase changes */
 var tk=v.round+"|"+v.phase+"|"+v.turnIdx+"|"+v.step;
 if(tk!==C.turnKey){C.turnKey=tk;C.selBeasts=[];}
@@ -1141,7 +1217,14 @@ if(v.phase==="vote"&&vk!==C.voteKey){C.voteKey=vk;C.alloc=[0,0,0,0];}
 if(v.phase==="lobby")app.innerHTML=lobbyHTML(v);
 else app.innerHTML=gameHTML(v);
 var chat=document.getElementById("chatBox");
-if(chat)chat.scrollTop=chat.scrollHeight;}
+if(chat)chat.scrollTop=chat.scrollHeight;
+restoreFocus();
+function restoreFocus(){
+if(!focusId)return;
+var el=document.getElementById(focusId);
+if(!el)return;
+el.focus();
+try{if(selStart!=null)el.setSelectionRange(selStart,selEnd);}catch(e){}}}
 render();
 </script>
 </body>

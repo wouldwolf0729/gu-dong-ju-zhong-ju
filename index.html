@@ -322,6 +322,35 @@ h1{font-size:1.7rem}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+/* ===== 手機版名字橫式：不把名字擠成一個字一行的直排 ===== */
+.pname,.pmeta,.ochip,.order-badge,.tag,.black-pill,.chip-pill{writing-mode:horizontal-tb;word-break:normal;overflow-wrap:break-word}
+.pname{line-height:1.35}
+.pmeta{line-height:1.45}
+.ochip{flex-wrap:nowrap}
+.ochip>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ochip .odot,.ochip .onum,.ochip .otag{flex:0 0 auto}
+.pill-btn>span{min-width:0;word-break:normal;overflow-wrap:break-word}
+table.score td:first-child{white-space:nowrap}
+@media(max-width:640px){
+/* 玩家改一列一個，名字有整行寬度橫著顯示，不再兩格擠在一起 */
+.players{grid-template-columns:minmax(0,1fr);gap:6px}
+.prow{flex-wrap:nowrap;align-items:center;padding:7px 10px;gap:8px}
+.prow .pmain{flex:1 1 auto;min-width:0}
+.avatar{width:36px;height:36px;flex-basis:36px}
+.pname{font-size:1rem;white-space:normal}
+.pmeta{font-size:.82rem;white-space:normal}
+.black-pill,.chip-pill{white-space:nowrap;flex:0 0 auto}
+.ptop{flex-wrap:nowrap}
+.order-badge{white-space:normal;max-width:100%}
+.hist-row{flex-wrap:wrap}
+.ochips{gap:6px}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:700px){
+.prow{flex-wrap:nowrap}
+.pname,.pmeta{white-space:normal}
+.black-pill,.chip-pill{white-space:nowrap}
+}
+
 </style>
 </head>
 <body>
@@ -1432,7 +1461,7 @@ var isHost=v.isHost;
 var seats=v.seats.map(function(s,i){
 return '<div class="prow"><span class="dot'+(s.connected?"":" off")+'"></span>'+
 '<span class="avatar" style="background:'+AVATAR_COLORS[i%8]+'">'+esc(s.name.slice(0,1))+"</span>"+
-'<div style="flex:1"><div class="pname">'+esc(s.name)+(i===v.hostIdx?"（房主）":"")+(i===v.me?"（你）":"")+"</div>"+
+'<div class="pmain"><div class="pname">'+esc(s.name)+(i===v.hostIdx?"（房主）":"")+(i===v.me?"（你）":"")+"</div>"+
 '<div class="pmeta">'+(s.connected?"已連線":"斷線")+"</div></div>"+
 '<span class="chip-pill">'+(s.ready?"已準備":"未準備")+"</span></div>";}).join("");
 var empty=v.settings.total-v.seats.length;

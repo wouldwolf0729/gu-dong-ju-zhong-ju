@@ -303,6 +303,7 @@ p,.sub,.act-desc,.act-title,.pname,.pmeta,.msg,.log,.notice,.err,.reconnect-bar,
 :root[data-theme="light"] .theme-toggle button[aria-pressed="true"]{background:#111111;color:#ffffff}
 :root[data-theme="light"] .toast{background:#111111;color:#ffffff}
 :root[data-theme="light"] .modal{background:#ffffff;border-color:#8a6d1f;color:#111111}
+:root[data-theme="light"] .modal-back{background:rgba(255,255,255,.55)}
 :root[data-theme="light"] .reconnect-bar{background:#fff8e1;border-color:#b45309;color:#111111}
 :root[data-theme="light"] .bottom-title{color:#111111}
 :root[data-theme="light"] button:focus-visible,:root[data-theme="light"] input:focus-visible,:root[data-theme="light"] select:focus-visible,:root[data-theme="light"] textarea:focus-visible{outline-color:#8a4b00}
@@ -1372,9 +1373,17 @@ function toastHTML(){return C.toast?'<div class="toast" role="status">'+esc(C.to
 function reconnectHTML(){
 return C.reconnecting?'<div class="reconnect-bar">連線暫時中斷，正在自動重新連線接回你的座位…'+
 '請留在這個畫面，不用重新加入；若房主已離線，會由在線玩家接手繼續遊戲。</div>':"";}
-function currentTheme(){return document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light";}
+/* 主題只由切換鈕與 bg-theme（總站）決定：能力、彈窗與畫面重繪都不改變主題。
+   THEME 在載入時由 head 腳本依 ?theme／bg-theme 設定的 data-theme 初始化，
+   之後每次 render 都重新套用，任何其他程式碼改動 data-theme 都會被還原。 */
+var THEME=document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light";
+function applyTheme(){
+if(THEME!=="light"&&THEME!=="dark")return;
+if(document.documentElement.getAttribute("data-theme")!==THEME)
+document.documentElement.setAttribute("data-theme",THEME);}
+function currentTheme(){return THEME;}
 function uiSetTheme(t){if(t!=="light"&&t!=="dark")return;
-document.documentElement.setAttribute("data-theme",t);
+THEME=t;applyTheme();
 try{localStorage.setItem("bg-theme",t);localStorage.setItem("board-games-theme",t);}catch(e){}
 render();}
 function themeToggleHTML(){var t=currentTheme();
@@ -1383,7 +1392,7 @@ return '<span class="theme-toggle" role="group" aria-label="主題切換">'+
 '<button type="button" aria-pressed="'+(t==="dark")+'" onclick="uiSetTheme(\'dark\')">☾ 深色主題</button></span>';}
 window.addEventListener("storage",function(e){
 if((e.key==="bg-theme"||e.key==="board-games-theme")&&(e.newValue==="light"||e.newValue==="dark")){
-document.documentElement.setAttribute("data-theme",e.newValue);render();}});
+THEME=e.newValue;applyTheme();render();}});
 function cornerBarHTML(v){
 var h='<div class="corner-bar">'+themeToggleHTML();
 if(v.isHost&&v.phase!=="lobby"&&v.phase!=="over")
@@ -1586,8 +1595,10 @@ if(v.phase==="accuse")return"同時選擇、確認鎖定，全員完成才揭露
 if(v.phase==="over")return"好人 ≥6 分獲勝，否則老朝奉陣營獲勝";
 return"";}
 function topbarHTML(v,phaseOverride){
-return '<div class="topbar"><div class="round-badge"><small>第</small><b>'+
-(v.round||"–")+'</b><small>/ 3 輪</small></div>'+
+var badge=(v.phase==="lobby"||!v.round)?
+'<div class="round-badge"><b>準備中</b></div>':
+'<div class="round-badge"><small>第</small><b>'+v.round+'</b><small>/ 3 輪</small></div>';
+return '<div class="topbar">'+badge+
 '<span class="phase-pill">'+esc(phaseOverride||phaseLabel(v))+"</span>"+
 '<div class="msg">'+esc(phaseHint(v))+"</div>"+
 (v.hasBots&&v.phase!=="lobby"?'<span class="phase-pill">機器人 '+diffLabel(v.settings.diff)+
@@ -1916,6 +1927,7 @@ return cornerBarHTML(v)+reconnectHTML()+topbarHTML(v)+lastActionHTML(v)+
 '<div class="col-actions">'+actionsHTML(v)+"</div></div>"+
 bottomHTML(v)+roomChatHTML(v)+rulesHTML();}
 function render(){
+applyTheme();
 var app=document.getElementById("app");
 if(!app)return;
 /* preserve in-progress typing (free note / chat / name) across re-renders */

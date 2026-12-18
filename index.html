@@ -2166,5 +2166,38 @@ el.focus();
 try{if(selStart!=null)el.setSelectionRange(selStart,selEnd);}catch(e){}}}
 render();
 </script>
+<style>
+.full-rules-bottom{box-sizing:border-box;width:100%;max-width:100%;clear:both;margin:16px auto 24px;padding:0 14px 14px;background:#fff;color:#111;border:2px solid #111;border-radius:12px;overflow-wrap:anywhere;word-break:break-word}
+.full-rules-bottom summary{cursor:pointer;font-weight:700;font-size:1.05rem;padding:14px 2px;color:#111;background:#fff}
+.full-rules-bottom h3{margin:14px 0 6px;color:inherit}
+.full-rules-bottom p,.full-rules-bottom li{line-height:1.7;color:inherit}
+.full-rules-bottom ul{margin:6px 0;padding-left:1.4em}
+.full-rules-bottom table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:8px 0}
+.full-rules-bottom th,.full-rules-bottom td{border:1px solid currentColor;padding:6px 8px;text-align:left;vertical-align:top}
+html[data-theme="dark"] .full-rules-bottom{background:#000;color:#fff;border-color:#fff}
+html[data-theme="dark"] .full-rules-bottom summary{background:#000;color:#fff}
+@media(max-width:640px){.full-rules-bottom{margin:12px auto 18px;padding:0 10px 12px;border-radius:8px}}
+</style>
+<details class="full-rules-bottom"><summary>完整規則（點開／收合）</summary>
+<h3>古董局中局（6～8 人）</h3>
+<p><b>獸首：</b>十二獸首 6 真 6 假。共 3 輪，每輪隨機選 4 個獸首（必為 2 真 2 假），每人每輪得 2 枚投票籌碼，未用可保留到下輪。</p>
+<h3>角色組成</h3><ul>
+<li>6 人＝許願、方震、黃煙煙、木戶加奈、老朝奉、藥不然；7 人加鄭國渠；8 人再加姬云浮。</li>
+<li>好人互不知身分；老朝奉與藥不然互認；鄭國渠不認識隊友。</li></ul>
+<h3>每輪行動</h3><ul>
+<li>起始玩家開始（首輪隨機，上一輪尾家為下一輪起始）。每人輪到時暗地依序：1) 鑑定寶物（許願 2 個、方震 0 個、其他 1 個；木戶加奈／黃煙煙隨機一回合無法鑑定），主持顯示真品／贗品／無法鑑定；2) 選擇是否發動角色能力；3) 派票給任意一位本輪尚未行動的玩家進行他的回合。</li></ul>
+<h3>角色能力</h3><ul>
+<li><b>方震：</b>每回合查看一位玩家陣營。</li>
+<li><b>老朝奉：</b>發動後只影響本輪在他後面行動者（除己方陣營與姬云浮外）鑑定真假互換，已行動者與下一輪不受影響。</li>
+<li><b>藥不然：</b>可偷襲任意玩家，被偷襲者下次輪到無法鑑定也無法發動能力並被告知；偷襲可累積，目標本輪已行動則延到下輪其行動時生效；偷襲方震則許願連帶被偷襲；姬云浮被偷襲後整場無法鑑定。</li>
+<li><b>鄭國渠：</b>可覆蓋一個寶物，本輪之後選它鑑定者都顯示無法鑑定，已行動者與下一輪不受影響。</li></ul>
+<h3>發言與投票</h3>
+<p>全員行動後逐一發言：從尾家左手邊玩家開始，依座位順序每人發言一次（尾家最後），全員發言完再同時投票任意分配票數保護獸首（可保留不用），確認鎖定、全員投完同時開票。最高票兩個獸首保護起來：第一高票不公開真假、第二高票公開真假；平票時生肖順序前面視為較高（鼠＞牛＞…＞豬）。未被保護的獸首淘汰不帶回。（有些店家自訂 5 分鐘自由討論，網頁版正式用逐一發言，為網頁版假設。）</p>
+<h3>結算與勝負</h3><ul>
+<li>帶回 6 件全是真品，許願陣營直接獲勝；帶回 5 件贗品（真品只有 1 件或 0 件），老朝奉陣營直接獲勝，不進身份揭露。</li>
+<li>否則身份揭露：老朝奉找許願、藥不然找方震、好人各找老朝奉（鄭國渠無動作）。</li>
+<li>好人計分：每帶回一真品 +1、老朝奉沒找到許願 +2、藥不然沒找到方震 +1、過半好人找到老朝奉 +1。好人 ≥6 分獲勝，否則老朝奉陣營獲勝。</li></ul>
+<p><b>連線與機器人：</b>房主分享房間碼或邀請連結，朋友不用帳號加入。機器人難度簡單／中等／困難／專家與速度慢／中／快全房共用，房主在準備室設定、快速單人在首頁選；全真人對局不顯示難度，機器人只用自己知道的資訊判斷。切到背景不會被踢出；房主斷線由最早加入的在線真人接手，斷線者由機器人託管。下一局開始時上一場筆記全部清除。</p>
+</details>
 </body>
 </html>

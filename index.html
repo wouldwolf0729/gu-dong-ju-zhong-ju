@@ -476,6 +476,96 @@ padding:9px 7px;font-size:.82rem;line-height:1.4;min-height:40px}
 .ochip .oname{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:normal;min-width:0;line-height:1.35}
 .ochip>span{max-width:100%}
 }
+
+/* ===== 手機直式 BGA 式牌桌：頂薄玩家列／薄提示／中央獸首與順序全寬／底部自己區與行動小藥丸，電腦版不變 ===== */
+@media(max-width:820px) and (orientation:portrait){
+.wrap{padding:4px}
+.corner-bar{margin-bottom:3px;gap:4px}
+.mini-btn{min-height:24px;padding:1px 8px;font-size:.7rem}
+.theme-toggle button{min-height:24px;padding:1px 8px;font-size:.7rem}
+.topbar{gap:4px;padding:5px 7px;margin-bottom:5px;border-radius:10px}
+.round-badge{padding:2px 7px;font-size:.74rem}
+.round-badge b{font-size:.92rem}
+.topbar .phase-pill{font-size:.86rem;padding:1px}
+.topbar .msg{flex:1 1 70px;font-size:.68rem;line-height:1.4}
+.code-pill{font-size:.68rem;padding:2px 7px}
+.last-action{gap:6px;padding:5px 8px;margin-bottom:5px;border-radius:10px;font-size:.76rem;line-height:1.45}
+.last-action .la-label{font-size:.7rem;padding:0 7px}
+.table{display:grid;grid-template-columns:minmax(0,1fr);
+grid-template-areas:"players" "center" "actions" "roleref";gap:5px;align-items:start}
+.col-left{display:contents}
+.table .players{grid-area:players;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:auto}
+.col-center{grid-area:center;width:auto;min-width:0}
+.col-actions{grid-area:actions;width:auto;min-width:0}
+.table .role-ref-card{grid-area:roleref;width:auto;margin-top:0!important;padding:8px}
+.table .prow{display:block;padding:4px 5px;border-radius:8px;min-width:0}
+.table .avatar{float:left;width:20px;height:20px;flex-basis:20px;font-size:.68rem;border-width:1px;margin:0 4px 2px 0}
+.table .ptop{flex-wrap:nowrap;gap:3px;min-height:20px;align-items:center}
+.table .black-pill{font-size:.6rem;padding:0 5px;white-space:nowrap}
+.table .dot{width:6px;height:6px;flex-basis:6px}
+.table .pname{clear:left;font-size:.74rem;line-height:1.3;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.table .pmeta{font-size:.6rem;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.table .order-badge{display:none}
+.msg-bubble{font-size:.76rem;line-height:1.45;padding:5px 9px;border-radius:12px;margin-bottom:5px;max-width:none}
+.order-strip,.order-history{padding:6px 7px;margin-bottom:5px;border-radius:10px}
+.order-strip .ostrip-title,.order-history .hist-title{font-size:.8rem;margin-bottom:4px}
+.ochips{gap:4px;flex-wrap:wrap;max-width:100%}
+.ochip{gap:3px;padding:2px 6px 2px 2px;font-size:.72rem;flex:0 1 auto;min-width:0;max-width:100%;flex-wrap:nowrap}
+.ochip .odot{width:18px;height:18px;flex-basis:18px;font-size:.66rem;border-width:1px}
+.ochip .onum,.ochip .otag,.ochip .osuffix{display:none}
+.ochip .oname{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:normal;min-width:0;line-height:1.3}
+.oarrow{font-size:.68rem}
+.hist-row{gap:4px;margin-top:5px;flex-wrap:wrap}
+.hist-label{font-size:.68rem;padding:1px 6px}
+.col-center h2{font-size:.95rem;margin:.3em 0 .4em}
+.beasts{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.beast{padding:9px 5px;border-radius:12px}
+.beast .big{width:54px;height:54px;font-size:1.6rem;margin-bottom:4px;border-width:2px}
+.beast .bname{font-size:1rem}
+.tag{font-size:.68rem;padding:1px 6px;margin-top:3px}
+.vote-ctl{gap:7px;margin-top:6px}
+.vote-ctl button{width:36px;height:36px;min-height:36px;font-size:1.15rem}
+.vote-ctl b{font-size:1.2rem;min-width:26px}
+.chat{padding:8px;margin-top:7px;max-height:180px;font-size:.83rem;border-radius:10px}
+table.score{font-size:.8rem;line-height:1.5}
+.actions{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;align-items:stretch}
+.actions .act-title{flex:1 1 100%;font-size:.9rem;line-height:1.4}
+.actions .act-desc{flex:1 1 100%;font-size:.76rem;line-height:1.5}
+.actions textarea{flex:1 1 100%;padding:8px;min-height:40px}
+.actions .note-row{flex:1 1 46%;grid-template-columns:minmax(0,1fr);gap:3px;margin:2px 0;font-size:.8rem}
+.actions select{padding:7px;min-height:38px;width:100%}
+.pill-btn{flex:1 1 29%;flex-direction:row;align-items:center;justify-content:center;text-align:center;gap:5px;
+padding:8px 6px;font-size:.8rem;line-height:1.35;min-height:40px;border-radius:999px}
+.pill-btn>span{min-width:0;overflow-wrap:anywhere;word-break:normal}
+.act-ic{flex:0 0 22px;width:22px;height:22px;border-radius:7px;font-size:.72rem}
+.cdot{width:10px;height:10px;margin-right:4px}
+.role-ref{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.role-mini{min-height:44px;padding:5px;border-radius:9px}
+.role-mini b{font-size:.8rem}
+.role-mini span{font-size:.62rem;line-height:1.3}
+.table .role-ref-card h2{font-size:.9rem;margin:.1em 0 .45em}
+.bottom{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:7px}
+.bottom-title{font-size:.9rem}
+.bottom>*:nth-child(4){grid-column:1/-1}
+.rolecard{padding:9px;border-radius:11px}
+.rolecard .rname{font-size:1.35rem}
+.rolecard .rfac{font-size:.74rem}
+.rolecard p{font-size:.76rem;line-height:1.5;margin-top:4px}
+.bottom .card{padding:9px}
+.bottom .card h2,.blank-note-card h2,.room-chat-card h2{font-size:.9rem}
+.rec{font-size:.8rem;line-height:1.55;padding-left:1.15em}
+.notice{font-size:.76rem;padding:5px 7px}
+.bottom .note-row{grid-template-columns:minmax(0,1fr);gap:3px;margin:5px 0;font-size:.82rem}
+.bottom select{padding:7px;min-height:38px;width:100%}
+.log{font-size:.74rem}
+.blank-note-card{margin-top:7px}
+.blank-note-card .free-note{min-height:88px}
+.room-chat-card{margin-top:7px}
+.room-chat-list{padding:8px;max-height:200px}
+.home-grid{grid-template-columns:minmax(0,1fr)}
+.players{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hero{padding:16px 10px}
+}
 </style>
 </head>
 <body>

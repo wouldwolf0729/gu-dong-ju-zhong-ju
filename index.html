@@ -303,6 +303,7 @@ p,.sub,.act-desc,.act-title,.pname,.pmeta,.msg,.log,.notice,.err,.reconnect-bar,
 :root[data-theme="light"] .theme-toggle button[aria-pressed="true"]{background:#111111;color:#ffffff}
 :root[data-theme="light"] .toast{background:#111111;color:#ffffff}
 :root[data-theme="light"] .modal{background:#ffffff;border-color:#8a6d1f;color:#111111}
+:root[data-theme="light"] .modal-back{background:rgba(255,255,255,.55)}
 :root[data-theme="light"] .reconnect-bar{background:#fff8e1;border-color:#b45309;color:#111111}
 :root[data-theme="light"] .bottom-title{color:#111111}
 :root[data-theme="light"] button:focus-visible,:root[data-theme="light"] input:focus-visible,:root[data-theme="light"] select:focus-visible,:root[data-theme="light"] textarea:focus-visible{outline-color:#8a4b00}
@@ -371,6 +372,110 @@ table.score td:first-child{white-space:nowrap}
 .black-pill,.chip-pill{white-space:nowrap}
 }
 
+/* ===== 手機直式：縮小版電腦牌桌（左玩家列／中央獸首／右行動欄），電腦版不變 ===== */
+@media(max-width:820px) and (orientation:portrait){
+.wrap{padding:6px}
+.card{padding:11px;border-radius:13px}
+.corner-bar{margin-bottom:5px;gap:5px}
+.mini-btn{min-height:27px;padding:2px 9px;font-size:.74rem}
+.theme-toggle button{min-height:27px;padding:2px 9px;font-size:.74rem}
+.topbar{gap:5px;padding:7px 8px;margin-bottom:7px;border-radius:12px}
+.round-badge{padding:3px 8px;border-radius:8px;font-size:.8rem;white-space:nowrap}
+.round-badge b{display:inline;font-size:1rem}
+.topbar .phase-pill{font-size:.95rem;padding:2px}
+.topbar .msg{flex:1 1 90px;font-size:.74rem;line-height:1.45}
+.code-pill{font-size:.74rem;padding:3px 8px;letter-spacing:.06em}
+.code-wrap{gap:4px}
+.last-action{gap:7px;padding:7px 9px;margin-bottom:7px;border-radius:12px;font-size:.82rem;line-height:1.5}
+.last-action .la-label{font-size:.76rem;padding:1px 8px}
+.table{display:grid;grid-template-columns:24% minmax(0,1fr) 27%;
+grid-template-areas:"players center actions" "roleref roleref roleref";
+gap:6px;align-items:start}
+.col-left{display:contents}
+.table .players{grid-area:players;display:flex;flex-direction:column;gap:5px;width:auto}
+.col-center{grid-area:center;width:auto;min-width:0}
+.col-actions{grid-area:actions;width:auto;min-width:0}
+.table .role-ref-card{grid-area:roleref;width:auto;margin-top:2px!important;padding:10px}
+.table .prow{display:block;padding:6px;border-radius:10px}
+.table .avatar{float:left;width:25px;height:25px;flex-basis:25px;font-size:.78rem;
+border-width:1px;margin:0 5px 3px 0}
+.table .pmain{min-width:0}
+.table .ptop{flex-wrap:nowrap;gap:4px;min-height:25px;align-items:center}
+.table .pname{clear:left}
+.table .black-pill{font-size:.66rem;padding:1px 6px;white-space:nowrap}
+.table .dot{width:7px;height:7px;flex-basis:7px}
+.table .pname{font-size:.82rem;line-height:1.35;white-space:normal;overflow-wrap:break-word}
+.table .pmeta{font-size:.63rem;line-height:1.4;white-space:normal}
+.table .order-badge{display:none}
+.msg-bubble{font-size:.8rem;line-height:1.5;padding:6px 10px;border-radius:14px;margin-bottom:7px}
+.order-strip,.order-history{padding:7px 8px;margin-bottom:7px;border-radius:11px}
+.order-strip .ostrip-title,.order-history .hist-title{font-size:.84rem;margin-bottom:5px}
+.order-strip .ostrip-note{display:none}
+.ochips{gap:4px}
+.ochip{gap:3px;padding:2px 6px 2px 2px;font-size:.7rem;max-width:100%}
+.ochip .odot{width:18px;height:18px;flex-basis:18px;font-size:.68rem;border-width:1px}
+.ochip .onum,.ochip .otag{display:none}
+.ochip>span{white-space:nowrap;overflow:visible;text-overflow:clip;max-width:none}
+.oarrow{font-size:.7rem}
+.hist-row{gap:5px;margin-top:6px}
+.hist-label{font-size:.7rem;padding:2px 7px}
+.col-center h2{font-size:1rem;margin:.35em 0 .45em}
+.col-center h2[style]{margin-top:10px!important}
+.beasts{gap:6px}
+.beast{padding:8px 4px;border-radius:12px}
+.beast .big{width:42px;height:42px;font-size:1.35rem;margin-bottom:4px;border-width:2px}
+.beast .bname{font-size:.95rem}
+.tag{font-size:.68rem;padding:1px 6px;margin-top:3px}
+.vote-ctl{gap:6px;margin-top:6px}
+.vote-ctl button{width:34px;height:34px;min-height:34px;font-size:1.1rem}
+.vote-ctl b{font-size:1.15rem;min-width:24px}
+.chat{padding:8px;margin-top:8px;max-height:190px;font-size:.85rem;border-radius:11px}
+table.score{font-size:.82rem;line-height:1.55}
+.actions{gap:7px}
+.act-title{font-size:.92rem;line-height:1.45}
+.act-desc{font-size:.78rem;line-height:1.55}
+.pill-btn{flex-direction:column;align-items:center;text-align:center;gap:4px;
+padding:9px 7px;font-size:.82rem;line-height:1.4;min-height:40px}
+.act-ic{flex-basis:26px;width:26px;height:26px;border-radius:8px;font-size:.82rem}
+.cdot{width:10px;height:10px;margin-right:4px}
+.col-actions textarea{padding:8px;min-height:40px}
+.col-actions .note-row{grid-template-columns:minmax(0,1fr);gap:3px;margin:6px 0;font-size:.82rem}
+.col-actions select{padding:7px;min-height:38px}
+.role-ref{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.role-mini{min-height:46px;padding:6px;border-radius:10px}
+.role-mini b{font-size:.84rem}
+.role-mini span{font-size:.66rem;line-height:1.35}
+.table .role-ref-card h2{font-size:.95rem;margin:.1em 0 .5em}
+.bottom{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;margin-top:8px}
+.bottom-title{font-size:.95rem}
+.bottom>*:nth-child(4){grid-column:1/-1}
+.rolecard{padding:10px;border-radius:12px}
+.rolecard .rname{font-size:1.45rem}
+.rolecard .rfac{font-size:.78rem}
+.rolecard p{font-size:.8rem;line-height:1.55;margin-top:5px}
+.bottom .card h2,.blank-note-card h2,.room-chat-card h2{font-size:.95rem}
+.rec{font-size:.84rem;line-height:1.6;padding-left:1.2em}
+.notice{font-size:.8rem;padding:6px 8px}
+.bottom .note-row{grid-template-columns:minmax(0,1fr);gap:3px;margin:6px 0;font-size:.85rem}
+.bottom select{padding:7px;min-height:38px}
+.log{font-size:.78rem}
+.blank-note-card{margin-top:8px}
+.blank-note-card .free-note{min-height:92px}
+.room-chat-card{margin-top:8px}
+.room-chat-list{padding:9px;max-height:210px}
+.seg{gap:6px}
+.seg button{flex:1 1 52px;padding:8px 4px;font-size:.9rem}
+.hero{padding:18px 12px}
+}
+
+/* ===== 手機直式行動順序晶片：只顯示名字（隱藏（機器人）/（你）），名字完整不截斷 ===== */
+@media(max-width:820px) and (orientation:portrait){
+.ochips{flex-wrap:wrap;max-width:100%}
+.ochip{flex:0 1 auto;min-width:0;max-width:100%;flex-wrap:nowrap}
+.ochip .osuffix{display:none}
+.ochip .oname{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:normal;min-width:0;line-height:1.35}
+.ochip>span{max-width:100%}
+}
 </style>
 </head>
 <body>
@@ -860,7 +965,7 @@ if(!H||H.botTimer||!needsBot())return;
 var hostAtStart=H;
 var factor=(SPEEDS[H.settings.speed]||SPEEDS.medium).factor;
 H.botTimer=setTimeout(function(){if(H!==hostAtStart)return;H.botTimer=null;botStep();},
-(700+Math.random()*600)*factor);}
+factor*1000*(0.9+Math.random()*0.2));}
 function botStep(){
 if(!H)return;
 if(H.phase==="turn"){
@@ -1372,9 +1477,17 @@ function toastHTML(){return C.toast?'<div class="toast" role="status">'+esc(C.to
 function reconnectHTML(){
 return C.reconnecting?'<div class="reconnect-bar">連線暫時中斷，正在自動重新連線接回你的座位…'+
 '請留在這個畫面，不用重新加入；若房主已離線，會由在線玩家接手繼續遊戲。</div>':"";}
-function currentTheme(){return document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light";}
+/* 主題只由切換鈕與 bg-theme（總站）決定：能力、彈窗與畫面重繪都不改變主題。
+   THEME 在載入時由 head 腳本依 ?theme／bg-theme 設定的 data-theme 初始化，
+   之後每次 render 都重新套用，任何其他程式碼改動 data-theme 都會被還原。 */
+var THEME=document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light";
+function applyTheme(){
+if(THEME!=="light"&&THEME!=="dark")return;
+if(document.documentElement.getAttribute("data-theme")!==THEME)
+document.documentElement.setAttribute("data-theme",THEME);}
+function currentTheme(){return THEME;}
 function uiSetTheme(t){if(t!=="light"&&t!=="dark")return;
-document.documentElement.setAttribute("data-theme",t);
+THEME=t;applyTheme();
 try{localStorage.setItem("bg-theme",t);localStorage.setItem("board-games-theme",t);}catch(e){}
 render();}
 function themeToggleHTML(){var t=currentTheme();
@@ -1383,7 +1496,7 @@ return '<span class="theme-toggle" role="group" aria-label="主題切換">'+
 '<button type="button" aria-pressed="'+(t==="dark")+'" onclick="uiSetTheme(\'dark\')">☾ 深色主題</button></span>';}
 window.addEventListener("storage",function(e){
 if((e.key==="bg-theme"||e.key==="board-games-theme")&&(e.newValue==="light"||e.newValue==="dark")){
-document.documentElement.setAttribute("data-theme",e.newValue);render();}});
+THEME=e.newValue;applyTheme();render();}});
 function cornerBarHTML(v){
 var h='<div class="corner-bar">'+themeToggleHTML();
 if(v.isHost&&v.phase!=="lobby"&&v.phase!=="over")
@@ -1493,7 +1606,7 @@ return '<details class="rules card"><summary>遊戲規則（6–8 人）</summar
 '<li><b>能力</b>：方震每回合查看一位玩家陣營；老朝奉發動後，只影響本輪在他後面行動者（除己方陣營與姬云浮外）鑑定真假互換，已行動者與下一輪不受影響；藥不然可偷襲任意玩家，被偷襲者下次輪到無法鑑定也無法發動能力並被告知，偷襲可累積（被偷襲多次，之後多次輪到都受影響），目標本輪已行動則延到下輪其行動時生效，偷襲方震則許願連帶被偷襲，姬云浮被偷襲後整場無法鑑定；鄭國渠可覆蓋一個寶物，本輪之後選它鑑定者都顯示無法鑑定，已行動者與下一輪不受影響。</li>'+
 '<li><b>發言與投票</b>：全員行動後逐一發言——從尾家左手邊玩家開始，依座位順序每人發言一次（尾家最後發言），全員發言完再同時投票任意分配票數保護獸首（可保留不用），確認鎖定、全員投完同時開票。最高票兩個獸首保護起來：第一高票不公開真假、第二高票公開真假；平票時生肖順序前面視為較高（鼠＞牛＞…＞豬）。未被保護的獸首淘汰不帶回。（註：有些店家自訂 5 分鐘自由討論，網頁版正式用逐一發言。）</li>'+
 '<li><b>結算</b>：帶回 6 件全是真品，許願陣營直接獲勝；帶回 5 件贗品（真品只有 1 件或 0 件），老朝奉陣營直接獲勝，不進身份揭露。否則身份揭露：老朝奉找許願、藥不然找方震、好人各找老朝奉（鄭國渠無動作）。好人計分：每帶回一真品 +1、老朝奉沒找到許願 +2、藥不然沒找到方震 +1、過半好人找到老朝奉 +1。好人 ≥6 分獲勝，否則老朝奉陣營獲勝。</li>'+
-'<li><b>機器人難度</b>：簡單大多隨機；中等依自己鑑定結果發言投票；困難記住宣稱交叉比對；專家精算票數與猜測。難度與出牌速度（超慢／慢／中／快，中為預設）全房共用，房主在準備室設定，快速單人在首頁選；全真人對局不顯示機器人難度。機器人只用自己知道的資訊判斷。</li>'+
+'<li><b>機器人難度</b>：簡單大多隨機；中等依自己鑑定結果發言投票；困難記住宣稱交叉比對；專家精算票數與猜測。難度與出牌速度（超慢／慢／中／快，預設中）全房共用，房主在準備室設定，快速單人在首頁選；全真人對局不顯示機器人難度。機器人只用自己知道的資訊判斷。</li>'+
 '<li><b>連線</b>：房主建立房間，用「複製房間碼／複製邀請連結」給朋友加入，不用帳號。切到背景或其他畫面不會被踢出，回來會自動同步；暫時斷線會自動重新連線接回座位。房主斷線時，其他玩家不會被迫退出，會由最早加入的在線真人接手成為新房主，遊戲繼續。有人斷線期間由機器人託管。下一局開始時，上一場筆記會全部清除。</li>'+
 '</ul></details>';}
 function confirmHTML(){
@@ -1586,8 +1699,10 @@ if(v.phase==="accuse")return"同時選擇、確認鎖定，全員完成才揭露
 if(v.phase==="over")return"好人 ≥6 分獲勝，否則老朝奉陣營獲勝";
 return"";}
 function topbarHTML(v,phaseOverride){
-return '<div class="topbar"><div class="round-badge"><small>第</small><b>'+
-(v.round||"–")+'</b><small>/ 3 輪</small></div>'+
+var badge=(v.phase==="lobby"||!v.round)?
+'<div class="round-badge"><b>準備中</b></div>':
+'<div class="round-badge"><small>第</small><b>'+v.round+'</b><small>/ 3 輪</small></div>';
+return '<div class="topbar">'+badge+
 '<span class="phase-pill">'+esc(phaseOverride||phaseLabel(v))+"</span>"+
 '<div class="msg">'+esc(phaseHint(v))+"</div>"+
 (v.hasBots&&v.phase!=="lobby"?'<span class="phase-pill">機器人 '+diffLabel(v.settings.diff)+
@@ -1612,14 +1727,19 @@ return '<span class="order-badge now">第 '+(order.length+1)+" 個行動中"+
 if(v.phase==="turn")
 return '<span class="order-badge wait">待行動 · 派票決定</span>';
 return"";}
+function chipNameHTML(v,i){
+var raw=String(v.seats[i].name||""),suffix="";
+if(/（機器人）$/.test(raw)){raw=raw.replace(/（機器人）$/,"");suffix+="（機器人）";}
+if(i===v.me)suffix+="（你）";
+return '<span class="oname">'+esc(raw)+'</span>'+(suffix?'<span class="osuffix">'+suffix+"</span>":"");}
 function orderStripHTML(v){
 if(!v.round||v.phase==="lobby"||v.phase==="over")return"";
 var order=v.order||[],chips=[];
 function chip(i,num,cls,tag){
 return '<span class="ochip '+(cls||"")+'"><span class="odot" style="background:'+
 AVATAR_COLORS[i%8]+'">'+esc(v.seats[i].name.slice(0,1))+"</span>"+
-'<span class="onum">第 '+num+" 個</span><span>"+esc(v.seats[i].name)+
-(i===v.me?"（你）":"")+"</span>"+(tag?'<span class="otag">'+tag+"</span>":"")+"</span>";}
+'<span class="onum">第 '+num+" 個</span>"+chipNameHTML(v,i)+
+(tag?'<span class="otag">'+tag+"</span>":"")+"</span>";}
 order.forEach(function(i,pos){
 var tag=pos===0?"起始":"";
 if(pos===order.length-1&&order.length===v.seats.length)
@@ -1651,8 +1771,8 @@ if(pos===h.order.length-1)
 tag=(tag?tag+" · ":"")+(h.round<3?"尾家 · 下一輪起始":"尾家");
 return '<span class="ochip past"><span class="odot" style="background:'+
 AVATAR_COLORS[i%8]+'">'+esc(v.seats[i].name.slice(0,1))+"</span>"+
-'<span class="onum">第 '+(pos+1)+" 個</span><span>"+esc(v.seats[i].name)+
-(i===v.me?"（你）":"")+"</span>"+(tag?'<span class="otag">'+tag+"</span>":"")+"</span>";
+'<span class="onum">第 '+(pos+1)+" 個</span>"+chipNameHTML(v,i)+
+(tag?'<span class="otag">'+tag+"</span>":"")+"</span>";
 }).filter(Boolean).join('<span class="oarrow">→</span>');
 return '<div class="hist-row"><span class="hist-label">第 '+h.round+' 輪順序</span>'+
 '<div class="ochips">'+chips+"</div></div>";}).join("");
@@ -1741,8 +1861,8 @@ var cls=i===v.speakIdx?"now":(v.seats[i].spoken?"done":"pending");
 var tag=i===v.speakIdx?"發言中":(v.seats[i].spoken?"已發言":"待發言");
 return '<span class="ochip '+cls+'"><span class="odot" style="background:'+
 AVATAR_COLORS[i%8]+'">'+esc(v.seats[i].name.slice(0,1))+'</span>'+
-'<span class="onum">第 '+(pos+1)+' 個</span><span>'+esc(v.seats[i].name)+
-(i===v.me?"（你）":"")+'</span><span class="otag">'+tag+"</span></span>";
+'<span class="onum">第 '+(pos+1)+' 個</span>'+chipNameHTML(v,i)+
+'<span class="otag">'+tag+"</span></span>";
 }).join('<span class="oarrow">→</span>')+"</div></div>";}
 if(v.phase==="discuss"||v.chat.length){
 html+='<div class="chat" id="chatBox"><div class="act-title">發言區</div>'+
@@ -1916,6 +2036,7 @@ return cornerBarHTML(v)+reconnectHTML()+topbarHTML(v)+lastActionHTML(v)+
 '<div class="col-actions">'+actionsHTML(v)+"</div></div>"+
 bottomHTML(v)+roomChatHTML(v)+rulesHTML();}
 function render(){
+applyTheme();
 var app=document.getElementById("app");
 if(!app)return;
 /* preserve in-progress typing (free note / chat / name) across re-renders */

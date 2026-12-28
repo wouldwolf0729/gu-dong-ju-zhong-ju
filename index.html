@@ -2322,5 +2322,139 @@ html[data-theme="dark"] .full-rules-bottom summary{background:#000;color:#fff}
 })();
 </script>
 
+
+<!-- cover-v1: full-screen themed home cover + guide/settings (home only) -->
+<style>
+#coverBg{position:fixed;inset:0;z-index:0;display:none;overflow:hidden}
+body.cover-on #coverBg{display:block}
+body.cover-on{background:#0a1418!important}
+body.cover-on .wrap{position:relative;z-index:2;max-width:640px!important;margin:0 auto!important;padding:66px 14px 30px!important;background:transparent!important}
+body.cover-on h1{font-size:clamp(46px,14vw,88px)!important;color:#ffe9a8!important;text-align:center!important;letter-spacing:.05em;text-shadow:0 3px 0 #7a5200,0 6px 22px rgba(0,0,0,.75);margin:.1em 0!important}
+body.cover-on .hero,body.cover-on .hero.card{background:transparent!important;border:0!important;box-shadow:none!important;text-align:center!important}
+body.cover-on .hero .sub,body.cover-on .hero .tag,body.cover-on .subtitle{color:#fff6da!important;text-shadow:0 2px 8px rgba(0,0,0,.8);text-align:center}
+body.cover-on .home-grid,body.cover-on .homeGrid{display:flex!important;flex-direction:column!important;gap:12px!important}
+body.cover-on .card{background:rgba(8,28,34,.90)!important;border:1.5px solid #c9a227!important;color:#f7efcf!important;border-radius:16px!important;box-shadow:0 10px 30px rgba(0,0,0,.45)!important}
+body.cover-on .card h2{color:#ffd95e!important}
+body.cover-on .card label,body.cover-on .card .fld,body.cover-on .card .f{color:#ffe9a8!important}
+body.cover-on .card p,body.cover-on .card .note,body.cover-on .card .muted,body.cover-on .card .sub{color:#e9dfc2!important}
+body.cover-on .card input[type=text]{background:#07181d!important;color:#fff6da!important;border:1.5px solid #c9a227!important}
+body.cover-on details{display:none!important}
+body.cover-on .corner-bar,body.cover-on .cornerbar{left:10px!important;right:auto!important;z-index:55!important}
+.cover-actions{display:flex;flex-direction:column;gap:12px;margin:18px 0 6px}
+.cover-actions button{width:100%!important;margin:0!important;cursor:pointer}
+.cover-create{background:linear-gradient(180deg,#ffe082,#d4a017)!important;color:#3a2700!important;font-size:23px!important;font-weight:900!important;padding:17px 12px!important;border:2px solid #fff2b0!important;border-radius:15px!important;box-shadow:0 8px 22px rgba(0,0,0,.5)}
+.cover-join{background:linear-gradient(180deg,#16424f,#081c22)!important;color:#ffffff!important;font-size:23px!important;font-weight:900!important;padding:17px 12px!important;border:2px solid #c9a227!important;border-radius:15px!important;box-shadow:0 8px 22px rgba(0,0,0,.5)}
+.cover-solo{background:rgba(8,28,34,.9)!important;color:#ffd95e!important;font-size:17px!important;font-weight:800!important;padding:13px 12px!important;border:1.5px solid #c9a227!important;border-radius:13px!important}
+#coverIcons{position:fixed;top:10px;right:10px;z-index:60;display:none;gap:10px}
+body.cover-on #coverIcons{display:flex}
+.cover-ic{width:47px;height:47px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#1d4a57,#0a242d);border:2.5px solid #d4af37;color:#ffd95e;font-size:22px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.5);padding:0}
+.cover-modal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.66);display:none;align-items:center;justify-content:center;padding:14px}
+.cover-modal.open{display:flex}
+.cover-panel{background:linear-gradient(180deg,#0e2f38,#07181d);border:2px solid #c9a227;border-radius:18px;max-width:660px;width:100%;max-height:88vh;overflow-y:auto;color:#f7efcf;padding:20px 20px 24px;position:relative;box-sizing:border-box}
+.cover-panel h2{color:#ffd95e;margin:0 44px 12px 0;font-size:26px}
+.cover-panel h3{color:#ffd95e;margin:18px 0 6px;font-size:19px}
+.cover-panel p,.cover-panel li{line-height:1.75;color:#f1e8cd}
+.cover-x{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;background:#0a242d;border:2px solid #d4af37;color:#ffd95e;font-size:19px;font-weight:900;cursor:pointer}
+.cover-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid rgba(201,162,39,.35);font-size:17px;font-weight:700}
+.cover-toggle{min-width:92px;padding:10px 16px;border-radius:11px;border:2px solid #c9a227;background:#123a44;color:#fff;font-weight:900;font-size:16px;cursor:pointer}
+.cover-toggle.on{background:linear-gradient(180deg,#7fd8cf,#2a9d8f);color:#04222a}
+.cover-vol{display:flex;align-items:center;gap:12px;flex:1;justify-content:flex-end}
+.cover-vol input[type=range]{flex:1;max-width:260px;accent-color:#d4af37;height:28px}
+.cover-guidebtn{margin-top:18px;width:100%;padding:14px;border-radius:12px;border:2px solid #c9a227;background:#123a44;color:#ffd95e;font-size:18px;font-weight:900;cursor:pointer}
+html.cover-reduce-motion *,html.cover-reduce-motion *::before,html.cover-reduce-motion *::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important;scroll-behavior:auto!important}
+</style>
+<script>
+(function(){
+"use strict";
+var CFG={"slug": "gu-dong-ju-zhong-ju", "title": "古董局中局", "guide": [["怎樣獲勝", "6–8 人。十二獸首 6 真 6 假，許願陣營要把真品帶回來，老朝奉陣營混入贗品攪局。帶回 6 件全真品，許願陣營直接獲勝；帶回 5 件贗品，老朝奉陣營直接獲勝，不進身份揭露。"], ["鑑寶與發言", "每回合依鑑寶數鑑定寶物，再逐一發言宣稱結果（可以說謊）。角色能力會干擾鑑定：老朝奉讓後面行動者真假互換、藥不然偷襲讓人無法鑑定、鄭國渠覆蓋寶物顯示無法鑑定。"], ["投票帶回", "討論後投票決定帶回哪幾件寶物，籌碼分配決定結果。記住每個人的宣稱前後是否一致，是揪出壞人的關鍵。"], ["身份揭露", "未直接分勝負時進身份揭露：老朝奉找許願、藥不然找方震、好人各找老朝奉。好人計分達 6 分獲勝，否則老朝奉陣營獲勝。"]], "svg": "<svg viewBox=\"0 0 800 1000\" preserveAspectRatio=\"xMidYMid slice\" width=\"100%\" height=\"100%\"><defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#123a3a\"/><stop offset=\".55\" stop-color=\"#1d2b18\"/><stop offset=\"1\" stop-color=\"#2b1a08\"/></linearGradient><radialGradient id=\"r\"><stop offset=\"0\" stop-color=\"#ffe9a8\" stop-opacity=\".85\"/><stop offset=\"1\" stop-color=\"#ffe9a8\" stop-opacity=\"0\"/></radialGradient></defs><rect width=\"800\" height=\"1000\" fill=\"url(#g)\"/><circle cx=\"400\" cy=\"430\" r=\"330\" fill=\"url(#r)\"/><g><circle cx=\"400\" cy=\"165\" r=\"42\" fill=\"#173b31\" stroke=\"#e8c766\" stroke-width=\"5\"/><text x=\"400\" y=\"180\" font-size=\"42\" font-weight=\"900\" fill=\"#ffe9a8\" text-anchor=\"middle\">鼠</text></g><g><circle cx=\"532\" cy=\"201\" r=\"42\" fill=\"#173b31\" stroke=\"#e8c766\" stroke-width=\"5\"/><text x=\"532\" y=\"216\" font-size=\"42\" font-weight=\"900\" fill=\"#ffe9a8\" text-anchor=\"middle\">牛</text></g><g><circle cx=\"629\" cy=\"298\" r=\"42\" fill=\"#173b31\" stroke=\"#e8c766\" stroke-width=\"5\"/><text x=\"629\" y=\"312\" font-size=\"42\" font-weight=\"900\" fill=\"#ffe9a8\" text-anchor=\"middle\">虎</text></g><g><circle cx=\"665\" cy=\"430\" r=\"42\" fill=\"#173b31\" stroke=\"#e8c766\" stroke-width=\"5\"/><text x=\"665\" y=\"445\" font-size=\"42\" font-weight=\"900\" fill=\"#ffe9a8\" text-anchor=\"middle\">兔</text></g><g><circle cx=\"629\" cy=\"562\" r=\"42\" fill=\"#173b31\" stroke=\"#e8c766\" stroke-width=\"5\"/><text x=\"629\" y=\"578\" font-size=\"42\" font-weight=\"900\" fill=\"#ffe9a8\" text-anchor=\"middle\">龍</text></g><g><circle cx=\"532\" cy=\"659\" r=\"42\" fill=\"#173b31\" stroke=\"#e8c766\" stroke-width=\"5\"/><text x=\"532\" y=\"674\" font-size=\"42\" font-weight=\"900\" fill=\"#ffe9a8\" text-anchor=\"middle\">蛇</text></g><g><circle cx=\"400\" cy=\"695\" r=\"42\" fill=\"#173b31\" stroke=\"#e8c766\" stroke-width=\"5\"/><text x=\"400\" y=\"710\" font-size=\"42\" font-weight=\"900\" fill=\"#ffe9a8\" text-anchor=\"middle\">馬</text></g><g><circle cx=\"268\" cy=\"659\" r=\"42\" fill=\"#173b31\" stroke=\"#e8c766\" stroke-width=\"5\"/><text x=\"268\" y=\"674\" font-size=\"42\" font-weight=\"900\" fill=\"#ffe9a8\" text-anchor=\"middle\">羊</text></g><g><circle cx=\"171\" cy=\"562\" r=\"42\" fill=\"#173b31\" stroke=\"#e8c766\" stroke-width=\"5\"/><text x=\"171\" y=\"578\" font-size=\"42\" font-weight=\"900\" fill=\"#ffe9a8\" text-anchor=\"middle\">猴</text></g><g><circle cx=\"135\" cy=\"430\" r=\"42\" fill=\"#173b31\" stroke=\"#e8c766\" stroke-width=\"5\"/><text x=\"135\" y=\"445\" font-size=\"42\" font-weight=\"900\" fill=\"#ffe9a8\" text-anchor=\"middle\">雞</text></g><g><circle cx=\"171\" cy=\"298\" r=\"42\" fill=\"#173b31\" stroke=\"#e8c766\" stroke-width=\"5\"/><text x=\"171\" y=\"312\" font-size=\"42\" font-weight=\"900\" fill=\"#ffe9a8\" text-anchor=\"middle\">狗</text></g><g><circle cx=\"267\" cy=\"201\" r=\"42\" fill=\"#173b31\" stroke=\"#e8c766\" stroke-width=\"5\"/><text x=\"267\" y=\"216\" font-size=\"42\" font-weight=\"900\" fill=\"#ffe9a8\" text-anchor=\"middle\">豬</text></g><g fill=\"#0e241f\" stroke=\"#c9a227\" stroke-width=\"5\"><path d=\"M340 640 h120 l-18 70 q60 40 44 130 q-14 84 -86 84 q-72 0 -86 -84 q-16 -90 44 -130 z\"/><ellipse cx=\"400\" cy=\"640\" rx=\"62\" ry=\"16\" fill=\"#173b31\"/></g><path d=\"M330 790 q70 -46 140 0 M336 850 q64 -40 128 0\" stroke=\"#e8c766\" stroke-width=\"7\" fill=\"none\"/><g fill=\"#f4d67c\"><circle cx=\"120\" cy=\"180\" r=\"5\"/><circle cx=\"690\" cy=\"150\" r=\"6\"/><circle cx=\"640\" cy=\"300\" r=\"4\"/><circle cx=\"150\" cy=\"330\" r=\"4\"/><circle cx=\"400\" cy=\"110\" r=\"5\"/></g><rect y=\"930\" width=\"800\" height=\"70\" fill=\"#170d04\"/></svg>"};
+var KEY="cover-settings-"+CFG.slug;
+var st={sound:true,vol:80,reduce:false};
+try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved){st.sound=saved.sound!==false;st.vol=Math.max(0,Math.min(100,+saved.vol||0));st.reduce=!!saved.reduce;}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
+function applySettings(){
+  document.documentElement.classList.toggle("cover-reduce-motion",st.reduce);
+  var audios=document.querySelectorAll("audio");for(var i=0;i<audios.length;i++){audios[i].muted=!st.sound;audios[i].volume=st.vol/100;}
+  window.__coverSound={on:st.sound,volume:st.vol/100,reduceMotion:st.reduce};
+}
+var actx=null;
+function beep(){if(!st.sound||st.vol<=0)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();var o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.value=660;g.gain.value=(st.vol/100)*0.07;o.connect(g);g.connect(actx.destination);o.start();g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+0.12);o.stop(actx.currentTime+0.13);}catch(e){}}
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("button"))beep();},true);
+var bg=document.createElement("div");bg.id="coverBg";bg.setAttribute("aria-hidden","true");bg.innerHTML=CFG.svg;document.body.appendChild(bg);
+var icons=document.createElement("div");icons.id="coverIcons";
+icons.innerHTML='<button type="button" class="cover-ic" id="coverBook" aria-label="玩法指南" title="玩法指南"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffd95e" stroke-width="2"><path d="M12 5c-2-1.6-5-2-8-2v16c3 0 6 .4 8 2 2-1.6 5-2 8-2V3c-3 0-6 .4-8 2z"/><path d="M12 5v16"/></svg></button>'
+ +'<button type="button" class="cover-ic" id="coverGear" aria-label="設定" title="設定">⚙</button>';
+document.body.appendChild(icons);
+function makeModal(id,title){var m=document.createElement("div");m.className="cover-modal";m.id=id;
+ m.innerHTML='<div class="cover-panel" role="dialog" aria-label="'+title+'"><button type="button" class="cover-x" aria-label="關閉">✕</button><h2>'+title+'</h2><div class="cover-body"></div></div>';
+ document.body.appendChild(m);
+ m.addEventListener("click",function(e){if(e.target===m||e.target.closest(".cover-x"))m.classList.remove("open");});
+ return m;}
+var guideModal=makeModal("coverGuide","玩法指南");
+var setModal=makeModal("coverSettings","設定");
+function guideHTML(){
+  var det=document.querySelector("#app details");
+  if(det){var clone=det.cloneNode(true);var sum=clone.querySelector("summary");if(sum)sum.remove();
+    if(clone.textContent.trim().length>80)return clone.innerHTML;}
+  return CFG.guide.map(function(s){return "<h3>"+s[0]+"</h3><p>"+s[1]+"</p>";}).join("");
+}
+function openGuide(){guideModal.querySelector(".cover-body").innerHTML=guideHTML();setModal.classList.remove("open");guideModal.classList.add("open");}
+function renderSettings(){
+  var b=setModal.querySelector(".cover-body");
+  b.innerHTML=
+   '<div class="cover-row"><span>遊戲音效</span><button type="button" class="cover-toggle'+(st.sound?" on":"")+'" id="cvSound">'+(st.sound?"開啟":"關閉")+'</button></div>'
+  +'<div class="cover-row"><span>總音量</span><span class="cover-vol"><input type="range" id="cvVol" min="0" max="100" value="'+st.vol+'" aria-label="總音量"><b id="cvVolNum">'+st.vol+'%</b></span></div>'
+  +'<div class="cover-row"><span>減少動畫</span><button type="button" class="cover-toggle'+(st.reduce?" on":"")+'" id="cvReduce">'+(st.reduce?"開啟":"關閉")+'</button></div>'
+  +'<button type="button" class="cover-guidebtn" id="cvGuide">玩法指南</button>';
+  b.querySelector("#cvSound").onclick=function(){st.sound=!st.sound;save();applySettings();renderSettings();};
+  b.querySelector("#cvReduce").onclick=function(){st.reduce=!st.reduce;save();applySettings();renderSettings();};
+  b.querySelector("#cvGuide").onclick=openGuide;
+  var vol=b.querySelector("#cvVol");
+  vol.oninput=function(){st.vol=+vol.value;b.querySelector("#cvVolNum").textContent=st.vol+"%";save();applySettings();};
+  vol.onchange=function(){beep();};
+}
+icons.querySelector("#coverBook").onclick=openGuide;
+icons.querySelector("#coverGear").onclick=function(){renderSettings();guideModal.classList.remove("open");setModal.classList.add("open");};
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){guideModal.classList.remove("open");setModal.classList.remove("open");}});
+var applying=false;
+function apply(){
+  if(applying)return;applying=true;
+  try{
+    var app=document.getElementById("app");
+    var home=!!(document.getElementById("nameInput")&&document.getElementById("codeInput"));
+    document.body.classList.toggle("cover-on",home);
+    if(home&&app){
+      var grid=app.querySelector(".home-grid,.homeGrid");
+      var actions=app.querySelector(".cover-actions");
+      if(!actions){actions=document.createElement("div");actions.className="cover-actions";}
+      if(grid&&actions.parentNode!==app||(grid&&actions.previousElementSibling!==grid)){
+        if(grid&&grid.parentNode)grid.parentNode.insertBefore(actions,grid.nextSibling);
+      }
+      var btns=app.querySelectorAll("button"),create=null,join=null,solo=null;
+      for(var i=0;i<btns.length;i++){var t=(btns[i].textContent||"").trim();
+        if(!create&&/^(建立房間|建立中)/.test(t))create=btns[i];
+        else if(!join&&/^(加入房間|加入中)/.test(t))join=btns[i];
+        else if(!solo&&t.indexOf("快速單人")>=0)solo=btns[i];}
+      [[create,"cover-create"],[join,"cover-join"],[solo,"cover-solo"]].forEach(function(pair){
+        var btn=pair[0];if(!btn)return;
+        if(!btn.classList.contains(pair[1]))btn.classList.add(pair[1]);
+        if(btn.parentNode!==actions)actions.appendChild(btn);
+      });
+      // keep order create, join, solo (only mutate when order differs)
+      var want=[create,join,solo].filter(Boolean);
+      var have=Array.prototype.slice.call(actions.children);
+      var same=have.length===want.length&&want.every(function(b,i){return have[i]===b;});
+      if(!same)want.forEach(function(btn){actions.appendChild(btn);});
+    }
+  }catch(e){}
+  applying=false;
+}
+applySettings();apply();
+var appEl=document.getElementById("app");
+if(appEl&&window.MutationObserver){var queued=false;
+  new MutationObserver(function(){if(queued||applying)return;queued=true;requestAnimationFrame(function(){queued=false;apply();});})
+  .observe(appEl,{childList:true,subtree:true});}
+setInterval(apply,1200);
+})();
+</script>
 </body>
 </html>

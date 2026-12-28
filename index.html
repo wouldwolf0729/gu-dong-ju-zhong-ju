@@ -1255,13 +1255,13 @@ function stopReconnectTimers(){
 if(C.reconTimer)clearTimeout(C.reconTimer);
 if(C.claimTimer)clearTimeout(C.claimTimer);
 C.reconTimer=null;C.claimTimer=null;}
-function goHome(msg){
+function goHome(msg){clearRestore();restoring=false;
 C.leaving=true;C.netGen++;stopReconnectTimers();C.reconnecting=false;
 stopHostTimers();cleanupPeer();H=null;C.view=null;C.screen="home";
 C.isHost=false;C.solo=false;C.busy=false;C.confirm=null;C.error=msg||"";
 C.snap=null;C.lastGameId=null;C.lastPhase="";C.info=null;C.roomChatDraft="";
 clearNotes();render();}
-function leaveRoom(){
+function leaveRoom(){clearRestore();restoring=false;
 /* 主動離開：客人先通知房主移除座位；房主離開則由客人接手（見遷移）。 */
 if(!C.isHost&&C.conn&&C.conn.open){
 try{C.conn.send({t:"leave"});}catch(e){}}
@@ -1396,7 +1396,7 @@ removeLobbySeat(i);broadcast();}},120000);
 logEvent(s.name+" 斷線，由機器人託管；用同名重新加入可接回座位。");}
 broadcast();}
 /* ----- guest connect / auto-reconnect / host migration ----- */
-function uiCancelJoin(){
+function uiCancelJoin(){clearRestore();restoring=false;
 if(!C._joining)return;
 if(joinRetryTimer){clearTimeout(joinRetryTimer);joinRetryTimer=null;}
 C._joining=false;C.busy=false;C.leaving=true;C.netGen++;
@@ -2232,6 +2232,103 @@ if(!el)return;
 el.focus({preventScroll:true});
 try{if(selStart!=null)el.setSelectionRange(selStart,selEnd);}catch(e){}}}
 render();
+
+/* refresh-restore-v1: 重新整理留在原房間/遊戲，不跳回創房首頁。
+   房主/單人：完整狀態只存本分頁 sessionStorage，同房間碼重新登記；
+   客人：只存名字/房間碼/自己的筆記與自己的隱藏資訊，不存快照/別人的資訊，
+   重新加入由房主依名字接回原座位並重新發送該座位的檢視。 */
+var RESTORE_KEY=PEER_PREFIX+"refresh-restore-v1";
+var restoring=false,restoreData=null,restoreDeadline=0,restoreRetryAt=0,restoreClearedAt=0;
+function clearRestore(){restoreClearedAt=Date.now();try{sessionStorage.removeItem(RESTORE_KEY);}catch(e){}}
+
+function saveRestore(){
+ if(restoring||Date.now()-restoreClearedAt<2000)return;
+ try{
+  if(C.screen==="home"){clearRestore();return;}
+  if(C.leaving)return;
+  var solo=!!C.solo,code=C.code||(H&&H.code)||"";
+  if(!solo&&!code)return;
+  if(!C.isHost&&!(!!C.view))return;
+  var data={v:1,ts:Date.now(),screen:C.screen,name:C.myName||C.form.name||"",code:code,
+   isHost:!!C.isHost,solo:solo,mySeat:C.view?C.view.me:(H?H.hostIdx:-1),hostSeat:H?H.hostIdx:(C.view?C.view.hostIdx:0),priv:{notes:C.notes,suspect:C.suspect,freeNote:C.freeNote,claimSel:C.claimSel,chatDraft:C.chatDraft,roomChatDraft:C.roomChatDraft,selBeasts:C.selBeasts,alloc:C.alloc,lastGameId:C.lastGameId,lastPhase:C.lastPhase,form:C.form}};
+  if(C.isHost){
+   if(!H)return;
+   data.H=JSON.parse(JSON.stringify(H));
+   if(data.H.seats)data.H.seats.forEach(function(s){if(s){s.connId=null;s.peerId=null;}});
+  }
+  sessionStorage.setItem(RESTORE_KEY,JSON.stringify(data));
+ }catch(e){}
+}
+function restoreApplyPriv(d){
+ var p=(d&&d.priv)||{};
+ try{C.notes=p.notes||{};C.suspect=p.suspect||"";C.freeNote=p.freeNote||"";C.claimSel=p.claimSel||{};C.chatDraft=p.chatDraft||"";C.roomChatDraft=p.roomChatDraft||"";C.selBeasts=p.selBeasts||[];C.alloc=p.alloc||[0,0,0,0];C.lastGameId=(p.lastGameId==null?null:p.lastGameId);C.lastPhase=p.lastPhase||"";if(p.form)C.form=p.form;}catch(e){}
+}
+function restoreGuestJoin(d){
+ joinRoom();
+ restoreApplyPriv(d);
+}
+function restorePoll(){
+ if(!restoring)return;
+ if(C.screen==="room"&&!!C.view){restoring=false;saveRestore();return;}
+ if(C.leaving){restoring=false;clearRestore();return;}
+ var err=String(C.error||C.joinError||"");
+ if(/已取消|移出|踢出|已滿|人數已滿|座位已滿|名字已經|同名|已經開始|遊戲進行中/.test(err)){
+  restoring=false;clearRestore();return;}
+ if(Date.now()>restoreDeadline){restoring=false;return;}
+ if(!(!!(C.busy||C._joining))&&Date.now()>=restoreRetryAt){
+  restoreRetryAt=Date.now()+3000;restoreGuestJoin(restoreData);}
+}
+function tryRestore(){
+ var raw=null;try{raw=sessionStorage.getItem(RESTORE_KEY);}catch(e){}
+ if(!raw)return false;
+ var d=null;try{d=JSON.parse(raw);}catch(e){}
+ if(!d||!d.name||(!d.solo&&!d.code)){clearRestore();return false;}
+ try{var q=new URLSearchParams(location.search);
+  var room=q.get("room")||q.get("code");
+  if(room&&(d.solo||room.toUpperCase()!==String(d.code).toUpperCase()))return false;
+ }catch(e){}
+ restoreData=d;
+ C.solo=!!d.solo;C.code=d.solo?"SOLO":d.code;C.error="";if("joinError" in C)C.joinError="";
+ restoreApplyPriv(d);
+ if(d.isHost&&d.H){
+  H=d.H;conns={};C.isHost=true;
+  H.countdown=null;H.cdTimer=null;H.botTimer=null;
+  var guestAway=false,started=H.phase!=="lobby";
+  if(H.seats)H.seats.forEach(function(s,i){
+   if(!s)return;s.connId=null;s.peerId=null;
+   var isBot=(s.bot||s.isBot);
+   if(i===H.hostIdx){s.connected=true;if("away" in s)s.away=false;}
+   else if(!isBot){s.connected=false; if(!started)s.ready=false;guestAway=true;}
+  });
+  C.myName=d.name;C.form.name=d.name;C.leaving=false;C.reconnecting=false;C.busy=false;C._joining=false;C.screen="room";if(H.seats[H.hostIdx])H.seats[H.hostIdx].connId="host";
+  restoreApplyPriv(d);
+  try{H.botTimer=setTimeout(function(){H.botTimer=null;scheduleBots();},guestAway?6000:0);broadcast();if(H.phase==="lobby")maybeCountdown();}catch(e){try{render();}catch(e2){}}
+  if(!C.solo&&typeof Peer!=="undefined"){try{reopenHostPeer(C.code,d.name);}catch(e){}}
+    if(!C.solo)setTimeout(function(){
+   /* 房主重新整理太久、房間碼已被接手者登記：改以客人身份接回原座位，不卡在舊房主畫面 */
+   if(!C.isHost||!H||C.solo||C.screen==="home")return;
+   if(C.peer&&(C.peer.open||C.peer.disconnected))return;
+   restoring=true;restoreDeadline=Date.now()+90000;restoreRetryAt=Date.now()+3000;
+   C.isHost=false;H=null;C.screen="home";C.view=null;C.snap=null;C.leaving=false;C.reconnecting=false;
+   try{cleanupPeer();}catch(e){}
+   restoreGuestJoin(d);setInterval(restorePoll,1000);
+  },10000);
+return true;
+ }
+ if(d.solo){clearRestore();return false;}
+ C.isHost=false;C.screen="home";
+ C.myName=d.name;C.form.name=d.name;C.form.joinCode=d.code;C.code=d.code;C.view=null;C.snap=null;C.leaving=false;
+ restoring=true;restoreDeadline=Date.now()+90000;restoreRetryAt=Date.now()+3000;
+ restoreGuestJoin(d);
+ setInterval(restorePoll,1000);
+ return true;
+}
+setInterval(saveRestore,800);
+window.addEventListener("pagehide",saveRestore);
+window.addEventListener("beforeunload",saveRestore);
+tryRestore();
+render();
+
 </script>
 <style>
 .full-rules-bottom{box-sizing:border-box;width:100%;max-width:100%;clear:both;margin:16px auto 24px;padding:0 14px 14px;background:#fff;color:#111;border:2px solid #111;border-radius:12px;overflow-wrap:anywhere;word-break:break-word}
